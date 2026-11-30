@@ -108,6 +108,9 @@ class TestSkontoTerms(IntegrationTestCase):
 	def test_skonto_line_for_discount_after_posting_date(self):
 		self.assertIn("#SKONTO#TAGE=14#PROZENT=2.00#", self._get_xml(self.template))
 
+	def test_skonto_line_for_discount_on_posting_date(self):
+		self.assertIn("#SKONTO#TAGE=0#PROZENT=2.00#", self._get_xml(self.template, discount_date_offset=0))
+
 	def test_no_skonto_line_for_discount_before_posting_date(self):
 		self.assertNotIn("#SKONTO#", self._get_xml(self.template, discount_date_offset=-1))
 
