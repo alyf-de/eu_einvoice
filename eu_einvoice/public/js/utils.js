@@ -158,7 +158,11 @@ eu_einvoice.viewer = {
 				      ? "is-error"
 				      : "is-pending";
 		const icon_name =
-			result === "Valid" ? "file-check" : result === "Invalid" || result === "Error" ? "file-x" : "file";
+			result === "Valid"
+				? "file-check"
+				: result === "Invalid" || result === "Error"
+				  ? "file-x"
+				  : "file";
 		const $btn =
 			$(`<span class="eu-einvoice-view-btn ${status_class}" role="button" tabindex="0" title="${__(
 				"View e-Invoice"

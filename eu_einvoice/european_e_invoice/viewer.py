@@ -78,9 +78,7 @@ def files_with_protocol(
 	candidates = [
 		row.name
 		for row in file_rows
-		if attachment_candidate_kind(
-			frappe._dict(file_name=row.file_name, content_type=row.file_type or "")
-		)
+		if attachment_candidate_kind(frappe._dict(file_name=row.file_name, content_type=row.file_type or ""))
 	]
 	if not candidates:
 		return {}

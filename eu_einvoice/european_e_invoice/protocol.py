@@ -533,13 +533,12 @@ def _record_protocol_job_error(file_name: str, exc: BaseException):
 			protocol = frappe.new_doc("E Invoice Protocol")
 			protocol.detection_timestamp = now_datetime()
 			protocol.file = file_doc.name
-			protocol.file_name = file_doc.file_name
-			protocol.reference_doctype = file_doc.attached_to_doctype
-			protocol.reference_name = file_doc.attached_to_name
-			protocol.company = _company_from_reference(
-				file_doc.attached_to_doctype, file_doc.attached_to_name
-			)
 
+		# Always refresh reference / company - File may have moved to another invoice.
+		protocol.file_name = file_doc.file_name
+		protocol.reference_doctype = file_doc.attached_to_doctype
+		protocol.reference_name = file_doc.attached_to_name
+		protocol.company = _company_from_reference(file_doc.attached_to_doctype, file_doc.attached_to_name)
 		protocol.result = "Error"
 		protocol.validation_timestamp = now_datetime()
 		protocol.content_hash = file_doc.content_hash

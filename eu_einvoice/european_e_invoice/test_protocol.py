@@ -665,6 +665,62 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		self.assertIn("saxon blew up", protocol.validation_errors or "")
 		self.assertEqual(protocol.error_count, 1)
 
+	def test_error_protocol_refreshes_reference_and_company_on_retry(self):
+		"""Existing Error rows must follow the File when it moves to another invoice."""
+		companies = frappe.get_all("Company", pluck="name", limit=2)
+		self.assertGreaterEqual(len(companies), 1)
+		company_a = companies[0]
+		company_b = companies[1] if len(companies) > 1 else company_a
+
+		import_a = frappe.get_doc({"doctype": "E Invoice Import", "company": company_a}).insert(
+			ignore_permissions=True
+		)
+		import_b = frappe.get_doc({"doctype": "E Invoice Import", "company": company_b}).insert(
+			ignore_permissions=True
+		)
+		self.addCleanup(lambda: frappe.delete_doc("E Invoice Import", import_a.name, force=True))
+		self.addCleanup(lambda: frappe.delete_doc("E Invoice Import", import_b.name, force=True))
+
+		file_name = self._make_xml_file(
+			attached_to_doctype="E Invoice Import",
+			attached_to_name=import_a.name,
+		)
+		# Sidebar file (not *E Invoice* field) so job-error recording applies.
+		with patch(
+			"eu_einvoice.european_e_invoice.protocol.get_validation_errors",
+			side_effect=RuntimeError("first fail"),
+		):
+			validate_protocol_for_file(file_name)
+
+		protocol = frappe.get_doc(
+			"E Invoice Protocol", frappe.db.get_value("E Invoice Protocol", {"file": file_name}, "name")
+		)
+		self.assertEqual(protocol.result, "Error")
+		self.assertEqual(protocol.reference_name, import_a.name)
+		self.assertEqual(protocol.company, company_a)
+
+		frappe.db.set_value(
+			"File",
+			file_name,
+			{
+				"attached_to_doctype": "E Invoice Import",
+				"attached_to_name": import_b.name,
+			},
+			update_modified=False,
+		)
+		with patch(
+			"eu_einvoice.european_e_invoice.protocol.get_validation_errors",
+			side_effect=RuntimeError("second fail"),
+		):
+			validate_protocol_for_file(file_name)
+
+		protocol.reload()
+		self.assertEqual(protocol.result, "Error")
+		self.assertEqual(protocol.reference_doctype, "E Invoice Import")
+		self.assertEqual(protocol.reference_name, import_b.name)
+		self.assertEqual(protocol.company, company_b)
+		self.assertIn("second fail", protocol.validation_errors or "")
+
 	def test_error_result_reenqueues_on_reattach(self):
 		file_name = self._make_xml_file(
 			attached_to_doctype="Purchase Invoice",

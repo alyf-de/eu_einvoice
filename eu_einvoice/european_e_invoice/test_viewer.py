@@ -9,8 +9,7 @@ from frappe import _
 from frappe.tests import IntegrationTestCase
 
 from eu_einvoice.european_e_invoice import viewer as viewer_module
-from eu_einvoice.european_e_invoice.protocol import store_validation_result
-from eu_einvoice.european_e_invoice.protocol import PROTOCOL_PARENT_DOCTYPES
+from eu_einvoice.european_e_invoice.protocol import PROTOCOL_PARENT_DOCTYPES, store_validation_result
 from eu_einvoice.european_e_invoice.viewer import (
 	VIEWER_ATTACHMENT_DOCTYPES,
 	_protocol_for_document,
