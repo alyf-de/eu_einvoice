@@ -88,12 +88,14 @@ def transform_xml(xml_string: str, stylesheet_name: str) -> str:
 
 def render_einvoice_html(xml_string: str | bytes, lang: str = "de") -> str:
 	"""Two-step KoSIT visualization: source XML -> XR intermediate -> HTML."""
-	if isinstance(xml_string, bytes):
-		xml_string = decode_xml_bytes(xml_string)
-
+	# Detect on the original payload before decode: UTF-16 (etc.) bytes keep their
+	# declaration; decoding then re-encoding as UTF-8 would make detect fail.
 	einvoice_format = detect_einvoice_format(xml_string)
 	if not einvoice_format:
 		raise ValueError("Unsupported e-invoice format for visualization")
+
+	if isinstance(xml_string, bytes):
+		xml_string = decode_xml_bytes(xml_string)
 
 	xr_xml = transform_xml(xml_string, FORMAT_TO_XR_XSL[einvoice_format])
 	# Language is read by functions.xsl via the $lang stylesheet parameter.

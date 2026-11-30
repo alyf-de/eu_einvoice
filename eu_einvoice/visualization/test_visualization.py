@@ -144,3 +144,13 @@ class TestVisualization(UnitTestCase):
 		except Exception:
 			# Incomplete CII may fail XSLT; the bug under test is the decode step only.
 			pass
+
+	def test_render_utf16_cii_fixture(self):
+		"""Detect format on original bytes before decode (UTF-16 declaration stays intact)."""
+		text = (FIXTURES / "included-notes-bg-1-uncefact.xml").read_text(encoding="utf-8")
+		text = text.replace('encoding="UTF-8"', 'encoding="UTF-16"', 1)
+		payload = text.encode("utf-16")  # BOM + UTF-16 code units
+		self.assertEqual(detect_einvoice_format(payload), EInvoiceFormat.CII)
+		html = render_einvoice_html(payload, lang="en")
+		self.assertIn("<html", html)
+		self.assertIn("XRechnung", html)

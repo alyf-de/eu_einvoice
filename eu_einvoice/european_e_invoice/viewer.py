@@ -10,21 +10,34 @@ from frappe.utils import parse_json
 
 from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import get_xml_bytes
 from eu_einvoice.european_e_invoice.einvoice import get_einvoice, get_generator_class
+from eu_einvoice.european_e_invoice.protocol import attachment_candidate_kind
 from eu_einvoice.saxon import UnsafeXMLError
-from eu_einvoice.visualization import render_einvoice_html
+from eu_einvoice.visualization import detect_einvoice_format, render_einvoice_html
 
 # Bound IN-filter size for File / Protocol lookups (DoS via huge identifier lists).
 _MAX_IDENTIFIERS = 200
 
+# Sidebar / Attach-field viewer decoration (not Schematron). Protocol validation stays on
+# PROTOCOL_PARENT_DOCTYPES only (**E Invoice Import**, **Purchase Invoice**).
+VIEWER_ATTACHMENT_DOCTYPES = ("Sales Invoice", "E Invoice Import", "Purchase Invoice")
+
 
 @frappe.whitelist(methods=["GET", "POST"])
 @frappe.read_only()
-def files_with_protocol(identifiers: str | list) -> dict[str, str]:
-	"""Return ``{file_name: result}`` for **File**s the caller may read that have a protocol.
+def files_with_protocol(
+	identifiers: str | list,
+	attached_to_doctype: str | None = None,
+	attached_to_name: str | None = None,
+) -> dict[str, str | None]:
+	"""Return ``{file_name: result|None}`` for readable XML/PDF attachment candidates.
+
+	Includes files that can be opened in the viewer even when no protocol exists yet
+	(``result`` is then ``None``). Protocol *Result* is filled when the caller may
+	read **E Invoice Protocol** and a row exists.
 
 	``identifiers`` may be File names and/or ``file_url`` values.
-	Only files visible via ``frappe.get_list`` (File permissions) are resolved.
-	Protocol rows are loaded via ``get_list`` (Protocol read permission).
+	When ``attached_to_doctype`` / ``attached_to_name`` are set, URL lookups are scoped
+	to that parent so attachment copies that share a ``file_url`` do not steal the icon.
 	"""
 	if isinstance(identifiers, str):
 		identifiers = parse_json(identifiers) if identifiers.startswith("[") else [identifiers]
@@ -41,10 +54,14 @@ def files_with_protocol(identifiers: str | list) -> dict[str, str]:
 			limit=len(identifiers),
 		)
 	)
+	url_filters: dict = {"file_url": ("in", identifiers)}
+	if attached_to_doctype and attached_to_name:
+		url_filters["attached_to_doctype"] = attached_to_doctype
+		url_filters["attached_to_name"] = attached_to_name
 	file_names.update(
 		frappe.get_list(
 			"File",
-			filters={"file_url": ("in", identifiers)},
+			filters=url_filters,
 			pluck="name",
 			limit=len(identifiers),
 		)
@@ -52,12 +69,48 @@ def files_with_protocol(identifiers: str | list) -> dict[str, str]:
 	if not file_names:
 		return {}
 
-	rows = _get_protocol_list(
-		filters={"file": ("in", list(file_names))},
-		fields=["file", "result"],
+	file_rows = frappe.get_list(
+		"File",
+		filters={"name": ("in", list(file_names))},
+		fields=["name", "file_name", "file_type"],
 		limit=len(file_names),
 	)
-	return {row.file: row.result for row in rows if row.file and row.result}
+	candidates = [
+		row.name
+		for row in file_rows
+		if attachment_candidate_kind(
+			frappe._dict(file_name=row.file_name, content_type=row.file_type or "")
+		)
+	]
+	if not candidates:
+		return {}
+
+	result_by_file = {
+		row.file: row.result
+		for row in _get_protocol_list(
+			filters={"file": ("in", candidates)},
+			fields=["file", "result"],
+			limit=len(candidates),
+		)
+		if row.file and row.result
+	}
+	return {name: result_by_file.get(name) for name in candidates}
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+@frappe.read_only()
+def is_viewable_einvoice(file_name: str) -> bool:
+	"""True when the **File** contains CII/UBL that the KoSIT viewer can render.
+
+	Reuses ``detect_einvoice_format`` and the same XML extraction as ``render_from_file``.
+	Used by the sidebar so non-invoice XML keeps Frappe's built-in preview message.
+	"""
+	file_doc = frappe.get_doc("File", file_name)
+	file_doc.check_permission("read")
+	try:
+		return bool(detect_einvoice_format(_xml_from_file_doc(file_doc)))
+	except Exception:
+		return False
 
 
 @frappe.whitelist(methods=["GET", "POST"])
@@ -135,10 +188,14 @@ def _protocol_for_document(doc, xml_bytes: bytes) -> str | None:
 		file_url = doc.get(fieldname)
 		if not file_url:
 			continue
-		# File must be readable by the caller
+		# Scope by this document - attachment copies share file_url / XML hash.
 		file_names = frappe.get_list(
 			"File",
-			filters={"file_url": file_url},
+			filters={
+				"file_url": file_url,
+				"attached_to_doctype": doc.doctype,
+				"attached_to_name": doc.name,
+			},
 			pluck="name",
 			limit=1,
 		)
@@ -179,10 +236,10 @@ def _viewer_lang(lang: str | None) -> str:
 def _xml_from_document(doc) -> bytes:
 	"""Resolve e-invoice XML for outbound generators or inbound Attach fields."""
 	if doc.doctype == "E Invoice Import" and doc.get("einvoice"):
-		return _xml_from_readable_file_url(doc.einvoice)
+		return _xml_from_readable_file_url(doc.einvoice, doc)
 
 	if doc.get("supplier_invoice_file"):
-		return _xml_from_readable_file_url(doc.supplier_invoice_file)
+		return _xml_from_readable_file_url(doc.supplier_invoice_file, doc)
 
 	if get_generator_class(doc.doctype):
 		return get_einvoice(doc)
@@ -190,15 +247,20 @@ def _xml_from_document(doc) -> bytes:
 	frappe.throw(_("No e-invoice XML found for {0}").format(doc.name))
 
 
-def _xml_from_readable_file_url(file_url: str) -> bytes:
+def _xml_from_readable_file_url(file_url: str, doc) -> bytes:
 	"""Resolve an Attach URL to a **File** the caller may read, then extract XML.
 
 	Attach fields can store arbitrary private URLs even when inserting a linked
 	**File** fails. Never read from disk until File read permission is confirmed.
+	Lookup is scoped to ``doc`` so shared ``file_url`` copies do not mix parents.
 	"""
 	file_names = frappe.get_list(
 		"File",
-		filters={"file_url": file_url},
+		filters={
+			"file_url": file_url,
+			"attached_to_doctype": doc.doctype,
+			"attached_to_name": doc.name,
+		},
 		pluck="name",
 		limit=1,
 	)

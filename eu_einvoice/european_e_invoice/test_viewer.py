@@ -10,11 +10,14 @@ from frappe.tests import IntegrationTestCase
 
 from eu_einvoice.european_e_invoice import viewer as viewer_module
 from eu_einvoice.european_e_invoice.protocol import store_validation_result
+from eu_einvoice.european_e_invoice.protocol import PROTOCOL_PARENT_DOCTYPES
 from eu_einvoice.european_e_invoice.viewer import (
+	VIEWER_ATTACHMENT_DOCTYPES,
 	_protocol_for_document,
 	_protocol_for_file,
 	_xml_from_document,
 	files_with_protocol,
+	is_viewable_einvoice,
 	render_from_file,
 )
 from eu_einvoice.visualization import EInvoiceFormat
@@ -69,13 +72,98 @@ class TestEInvoiceViewer(IntegrationTestCase):
 	def test_files_with_protocol_for_readable_file(self):
 		file_name = self._make_private_xml_file()
 		file_doc = frappe.get_doc("File", file_name)
+		frappe.db.set_value(
+			"File",
+			file_name,
+			{
+				"attached_to_doctype": "Purchase Invoice",
+				"attached_to_name": "PINV-PROTO-SCOPE",
+			},
+			update_modified=False,
+		)
 		self._store_valid_protocol(file_name)
 
 		result = files_with_protocol([file_name])
 		self.assertEqual(result.get(file_name), "Valid")
 
-		by_url = files_with_protocol([file_doc.file_url])
+		by_url = files_with_protocol(
+			[file_doc.file_url],
+			attached_to_doctype="Purchase Invoice",
+			attached_to_name="PINV-PROTO-SCOPE",
+		)
 		self.assertEqual(by_url.get(file_name), "Valid")
+
+	def test_files_with_protocol_includes_candidates_without_protocol(self):
+		"""Viewer icon must appear before Schematron finishes (no protocol row yet)."""
+		file_name = self._make_private_xml_file()
+		frappe.db.set_value(
+			"File",
+			file_name,
+			{
+				"attached_to_doctype": "Purchase Invoice",
+				"attached_to_name": "PINV-NO-PROTO",
+			},
+			update_modified=False,
+		)
+		result = files_with_protocol([file_name])
+		self.assertIn(file_name, result)
+		self.assertIsNone(result[file_name])
+
+	def test_is_viewable_einvoice_detects_cii_and_rejects_plain_xml(self):
+		cii = self._make_private_xml_file()
+		self.assertTrue(is_viewable_einvoice(cii))
+
+		plain = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": "plain.xml",
+				"content": b'<?xml version="1.0"?><root><id>1</id></root>',
+				"is_private": 1,
+			}
+		)
+		with patch(
+			"eu_einvoice.european_e_invoice.protocol.maybe_validate_protocol_on_attach",
+			return_value=None,
+		):
+			plain.insert(ignore_permissions=True)
+		self.assertFalse(is_viewable_einvoice(plain.name))
+
+	def test_viewer_attachment_doctypes_include_sales_invoice(self):
+		"""Decoration includes Sales Invoice; Schematron parents stay Import + PI only."""
+		self.assertIn("Sales Invoice", VIEWER_ATTACHMENT_DOCTYPES)
+		self.assertNotIn("Sales Invoice", PROTOCOL_PARENT_DOCTYPES)
+		for doctype in PROTOCOL_PARENT_DOCTYPES:
+			self.assertIn(doctype, VIEWER_ATTACHMENT_DOCTYPES)
+
+	def test_files_with_protocol_scopes_url_to_parent(self):
+		"""Shared file_url must not decorate another document's Attach field."""
+		first = self._make_private_xml_file()
+		first_doc = frappe.get_doc("File", first)
+		frappe.db.set_value(
+			"File",
+			first,
+			{"attached_to_doctype": "Purchase Invoice", "attached_to_name": "PINV-A"},
+			update_modified=False,
+		)
+		self._store_valid_protocol(first)
+
+		copy = first_doc.create_attachment_copy("Purchase Invoice", "PINV-B", "supplier_invoice_file")
+		# Only PINV-A has a protocol; PINV-B shares the URL but is still viewable.
+		scoped_b = files_with_protocol(
+			[first_doc.file_url],
+			attached_to_doctype="Purchase Invoice",
+			attached_to_name="PINV-B",
+		)
+		self.assertNotIn(first, scoped_b)
+		self.assertIn(copy.name, scoped_b)
+		self.assertIsNone(scoped_b.get(copy.name))
+
+		scoped_a = files_with_protocol(
+			[first_doc.file_url],
+			attached_to_doctype="Purchase Invoice",
+			attached_to_name="PINV-A",
+		)
+		self.assertEqual(scoped_a.get(first), "Valid")
 
 	def test_files_with_protocol_hides_unreadable_files(self):
 		"""When File get_list returns nothing, no protocol status is leaked."""
@@ -89,7 +177,7 @@ class TestEInvoiceViewer(IntegrationTestCase):
 			self.assertEqual(files_with_protocol([file_name]), {})
 
 	def test_files_with_protocol_without_protocol_permission(self):
-		"""Missing Protocol read must not raise during attachment decoration."""
+		"""Missing Protocol read still returns viewable candidates (result None)."""
 		file_name = self._make_private_xml_file()
 		self._store_valid_protocol(file_name)
 
@@ -97,7 +185,9 @@ class TestEInvoiceViewer(IntegrationTestCase):
 			"eu_einvoice.european_e_invoice.viewer.frappe.has_permission",
 			side_effect=lambda doctype, *args, **kwargs: doctype != "E Invoice Protocol",
 		):
-			self.assertEqual(files_with_protocol([file_name]), {})
+			result = files_with_protocol([file_name])
+			self.assertIn(file_name, result)
+			self.assertIsNone(result[file_name])
 
 	def test_protocol_for_file_without_protocol_permission(self):
 		"""Viewer may omit the protocol link when the caller cannot read Protocol."""
@@ -163,6 +253,16 @@ class TestEInvoiceViewer(IntegrationTestCase):
 		"""Readable Attach URLs are resolved through **File** before reading."""
 		file_name = self._make_private_xml_file()
 		file_doc = frappe.get_doc("File", file_name)
+		frappe.db.set_value(
+			"File",
+			file_name,
+			{
+				"attached_to_doctype": "Purchase Invoice",
+				"attached_to_name": "PINV-VIEWER-TEST",
+				"attached_to_field": "supplier_invoice_file",
+			},
+			update_modified=False,
+		)
 		doc = frappe._dict(
 			doctype="Purchase Invoice",
 			name="PINV-VIEWER-TEST",

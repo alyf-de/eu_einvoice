@@ -6,6 +6,7 @@ import hashlib
 from pathlib import Path
 
 import frappe
+from frappe import _
 from frappe.utils import now_datetime
 from lxml.etree import XMLParser, fromstring
 
@@ -78,11 +79,12 @@ def maybe_validate_protocol_on_attach(doc, method=None):
 
 
 def maybe_validate_protocol_on_parent_attach(doc, method=None):
-	"""Parent on_update: validate Files linked via Attach after Frappe attaches them.
+	"""Parent on_change: validate Files linked via Attach after Frappe attaches them.
 
-	Frappe's ``attach_files_to_document`` owns orphans with ``frappe.db.set_value``,
-	which does not run File events. Registered only for Import and Purchase Invoice.
-	Must never raise - parent saves must not fail.
+	Frappe's ``attach_files_to_document`` runs on the ``*`` ``on_update`` hook and owns
+	orphans with ``frappe.db.set_value`` (no File events). DocType-specific ``on_update``
+	handlers run *before* that wildcard, so this must run on ``on_change``.
+	Registered only for Import and Purchase Invoice. Must never raise.
 	"""
 	try:
 		_maybe_validate_protocol_on_parent_attach(doc)
@@ -95,13 +97,16 @@ def maybe_validate_protocol_on_parent_attach(doc, method=None):
 
 
 def _maybe_validate_protocol_on_parent_attach(doc):
+	if doc.doctype not in PROTOCOL_PARENT_DOCTYPES:
+		return
+
+	# Company can change without a new attach; keep User Permission scoping in sync.
+	_sync_protocol_company(doc)
+
 	# **E Invoice Import**: flush Schematron results after attach_files (before_save is too early).
 	# Do not enqueue attach-time Schematron for the *E Invoice* (`einvoice`) field file.
 	if doc.doctype == "E Invoice Import":
 		_flush_import_protocol_payload(doc)
-		return
-
-	if doc.doctype not in PROTOCOL_PARENT_DOCTYPES:
 		return
 
 	file_urls = _changed_attach_urls(doc)
@@ -119,6 +124,22 @@ def _maybe_validate_protocol_on_parent_attach(doc):
 	)
 	for file_name in file_names:
 		_maybe_validate_protocol_on_attach(frappe.get_doc("File", file_name))
+
+
+def _sync_protocol_company(doc):
+	"""Copy parent *Company* onto existing protocol rows when it changes (no Schematron)."""
+	if not doc.meta.has_field("company") or not doc.has_value_changed("company"):
+		return
+	names = frappe.get_all(
+		"E Invoice Protocol",
+		filters={"reference_doctype": doc.doctype, "reference_name": doc.name},
+		pluck="name",
+	)
+	if not names:
+		return
+	company = doc.get("company")
+	for name in names:
+		frappe.db.set_value("E Invoice Protocol", name, "company", company, update_modified=False)
 
 
 def _flush_import_protocol_payload(doc):
@@ -177,12 +198,12 @@ def _maybe_validate_protocol_on_attach(doc):
 		return
 
 	existing = _find_protocol_for_file(doc.name)
-	if existing:
-		# Any existing protocol finishes validation; Schematron is not re-run on re-attach.
+	if existing and _protocol_matches_file_content(existing, doc):
+		# Same blob already validated; only refresh reference / company.
 		_update_protocol_reference(existing, doc)
 		return
 
-	kind = _candidate_kind(doc)
+	kind = attachment_candidate_kind(doc)
 	if not kind:
 		return
 
@@ -208,12 +229,36 @@ def validate_protocol_for_file(file_name: str):
 	"""Create or update the protocol for this File and run Schematron once."""
 	try:
 		_validate_protocol_for_file(file_name)
-	except Exception:
+	except Exception as exc:
 		frappe.log_error(
 			title="E Invoice protocol validation",
 			reference_doctype="File",
 			reference_name=file_name,
 		)
+		# Keep a visible, retryable row for Accounts when the job itself fails.
+		_record_protocol_job_error(file_name, exc)
+
+
+@frappe.whitelist()
+def retry_protocol_validation(protocol_name: str) -> dict:
+	"""Re-queue Schematron for this protocol's **File** (Accounts-readable)."""
+	protocol = frappe.get_doc("E Invoice Protocol", protocol_name)
+	protocol.check_permission("read")
+	if not protocol.file:
+		frappe.throw(_("This protocol has no linked File."))
+	file_doc = frappe.get_doc("File", protocol.file)
+	file_doc.check_permission("read")
+	if file_doc.is_folder or file_doc.is_remote_file:
+		frappe.throw(_("Cannot validate a folder or remote file."))
+	if file_doc.attached_to_doctype not in PROTOCOL_PARENT_DOCTYPES:
+		frappe.throw(
+			_("E-invoices are not supported for {0}").format(file_doc.attached_to_doctype or _("this file"))
+		)
+	_enqueue_for_file(
+		"eu_einvoice.european_e_invoice.protocol.validate_protocol_for_file",
+		file_doc.name,
+	)
+	return {"queued": 1, "file": file_doc.name}
 
 
 def _validate_protocol_for_file(file_name: str):
@@ -228,7 +273,7 @@ def _validate_protocol_for_file(file_name: str):
 		return
 
 	protocol = _find_protocol_for_file(file_name)
-	if protocol:
+	if protocol and _protocol_matches_file_content(protocol, file_doc):
 		_update_protocol_reference(protocol, file_doc)
 		return
 
@@ -246,6 +291,9 @@ def _validate_protocol_for_file(file_name: str):
 			protocol.company = _company_from_reference(
 				file_doc.attached_to_doctype, file_doc.attached_to_name
 			)
+		# Content may have changed under the same File name - refresh hashes.
+		protocol.content_hash = file_doc.content_hash
+		protocol.file_hash = _sha256(xml_bytes)
 		if protocol.is_new():
 			_insert_protocol_doc(protocol)
 		else:
@@ -379,7 +427,7 @@ def store_validation_result(
 def store_validation_from_import(import_doc, xml_bytes: bytes, errors: list[str], warnings: list[str]):
 	"""Persist import Schematron results onto the File for *E Invoice* (`einvoice`).
 
-	Call after ``attach_files_to_document`` (parent ``on_update`` hook). Looking up
+	Call after ``attach_files_to_document`` (parent ``on_change`` hook). Looking up
 	the File in ``before_save`` is too early: Frappe attaches owned uploads then.
 	"""
 	file_url = import_doc.get("einvoice")
@@ -452,6 +500,70 @@ def _update_protocol_reference(protocol, file_doc):
 	)
 
 
+def _protocol_matches_file_content(protocol, file_doc) -> bool:
+	"""True when the protocol already describes this File's current blob.
+
+	A File can keep its name while PDF optimization (etc.) rewrites the bytes.
+	Missing *Content Hash* on either side means we cannot trust the old result.
+	*Result* "Error" is never treated as settled so a failed job can be retried
+	on re-attach without waiting for the Retry button.
+	"""
+	if (protocol.result or "") == "Error":
+		return False
+	stored = protocol.content_hash or ""
+	current = file_doc.content_hash or ""
+	return bool(stored and current and stored == current)
+
+
+def _record_protocol_job_error(file_name: str, exc: BaseException):
+	"""Persist *Result* "Error" so Accounts see the failed job and can retry."""
+	try:
+		file_doc = frappe.get_doc("File", file_name)
+		if file_doc.is_folder or file_doc.is_remote_file:
+			return
+		if file_doc.attached_to_doctype not in PROTOCOL_PARENT_DOCTYPES:
+			return
+		# Import *E Invoice* results come from before_save; do not invent a row here.
+		if file_doc.attached_to_doctype == "E Invoice Import" and _is_import_einvoice_file(file_doc):
+			return
+
+		reason = _("Validation job failed: {0}").format(str(exc) or exc.__class__.__name__)
+		protocol = _find_protocol_for_file(file_name)
+		if not protocol:
+			protocol = frappe.new_doc("E Invoice Protocol")
+			protocol.detection_timestamp = now_datetime()
+			protocol.file = file_doc.name
+			protocol.file_name = file_doc.file_name
+			protocol.reference_doctype = file_doc.attached_to_doctype
+			protocol.reference_name = file_doc.attached_to_name
+			protocol.company = _company_from_reference(
+				file_doc.attached_to_doctype, file_doc.attached_to_name
+			)
+
+		protocol.result = "Error"
+		protocol.validation_timestamp = now_datetime()
+		protocol.content_hash = file_doc.content_hash
+		protocol.validator = VALIDATOR_NAME
+		protocol.validator_version = ""
+		protocol.ruleset_hash = ""
+		protocol.error_count = 1
+		protocol.warning_count = 0
+		protocol.message_count = 1
+		protocol.validation_errors = reason
+		protocol.validation_warnings = ""
+		protocol.flags.ignore_links = True
+		if protocol.is_new():
+			_insert_protocol_doc(protocol)
+		else:
+			protocol.save(ignore_permissions=True)
+	except Exception:
+		frappe.log_error(
+			title="E Invoice protocol job error row",
+			reference_doctype="File",
+			reference_name=file_name,
+		)
+
+
 def _company_from_reference(doctype: str | None, name: str | None) -> str | None:
 	"""Return *Company* from the reference document when that DocType has `company`."""
 	if not doctype or not name:
@@ -478,8 +590,8 @@ def _ruleset_hash_for_format(einvoice_format: EInvoiceFormat, profile: str | EIn
 	return get_ruleset_hash(_effective_cii_profile(profile))
 
 
-def _candidate_kind(doc) -> str | None:
-	"""Return 'xml', 'pdf', or None based on file name / type."""
+def attachment_candidate_kind(doc) -> str | None:
+	"""Return 'xml', 'pdf', or None based on file name / MIME type."""
 	name = (doc.file_name or "").lower()
 	content_type = (getattr(doc, "content_type", None) or "").lower()
 	suffix = Path(name).suffix.lower() if name else ""

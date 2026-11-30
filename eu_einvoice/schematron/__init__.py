@@ -12,6 +12,7 @@ from eu_einvoice.utils import EInvoiceProfile
 # Re-export for callers / tests that still import from schematron
 __all__ = [
 	"PROFILE_TO_XSL",
+	"codedb_files_for_profile",
 	"extract_failed_asserts",
 	"get_errors_from_stylesheet",
 	"get_ruleset_hash",
@@ -78,6 +79,24 @@ def get_ruleset_hash(profile: EInvoiceProfile | str | None = None) -> str:
 	return _ruleset_hash_for_profile_key(key)
 
 
+# Factur-X stylesheets load these code lists via document(); include them in ruleset_hash.
+_PROFILE_CODEDB = {
+	EInvoiceProfile.BASIC: ("FACTUR-X_BASIC_codedb.xml",),
+	EInvoiceProfile.EXTENDED: ("FACTUR-X_EXTENDED_codedb.xml",),
+}
+
+
+def codedb_files_for_profile(profile: EInvoiceProfile | str | None) -> tuple[str, ...]:
+	"""Code-list files loaded by the stylesheet for this profile (empty when none)."""
+	if profile is None:
+		return ()
+	try:
+		profile_enum = profile if isinstance(profile, EInvoiceProfile) else EInvoiceProfile(profile)
+	except ValueError:
+		return ()
+	return _PROFILE_CODEDB.get(profile_enum, ())
+
+
 @lru_cache(maxsize=16)
 def _ruleset_hash_for_profile_key(profile: str) -> str:
 	names = stylesheets_for_profile(profile)
@@ -86,6 +105,8 @@ def _ruleset_hash_for_profile_key(profile: str) -> str:
 	hasher = hashlib.sha256()
 	for name in names:
 		hasher.update((SCHEMATRON_DIR / name).read_bytes())
+	for codedb in codedb_files_for_profile(profile):
+		hasher.update((SCHEMATRON_DIR / codedb).read_bytes())
 	return hasher.hexdigest()
 
 

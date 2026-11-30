@@ -80,10 +80,15 @@ eu_einvoice.viewer = {
 	},
 
 	/**
-	 * DocTypes that may show protocol status icons on attachments.
-	 * Set from bootinfo (PROTOCOL_PARENT_DOCTYPES); avoids global Desk noise.
+	 * DocTypes that may show View e-Invoice on sidebar / Attach fields.
+	 * Includes Sales Invoice; protocol validation parents are a subset.
 	 */
-	_protocol_parent_doctypes: function () {
+	_viewer_attachment_doctypes: function () {
+		const from_boot = frappe.boot?.eu_einvoice?.viewer_attachment_doctypes;
+		if (from_boot?.length) {
+			return from_boot;
+		}
+		// Fallback before soft reload after upgrade.
 		return frappe.boot?.eu_einvoice?.protocol_parent_doctypes || [];
 	},
 
@@ -91,23 +96,57 @@ eu_einvoice.viewer = {
 		if (!frm || frm.is_new() || !frm.$wrapper || !frm.doctype) {
 			return false;
 		}
-		return eu_einvoice.viewer._protocol_parent_doctypes().includes(frm.doctype);
+		return eu_einvoice.viewer._viewer_attachment_doctypes().includes(frm.doctype);
 	},
 
 	/**
-	 * Add a file status icon next to attachment / Attach-field labels when a protocol exists.
-	 * Gated to protocol parent DocTypes via bootinfo (not every Desk form).
+	 * Add a viewer icon next to XML/PDF attachments (protocol status when available).
+	 * Gated via bootinfo (not every Desk form).
 	 */
 	decorate_form: function (frm) {
 		if (!eu_einvoice.viewer._should_decorate(frm)) {
 			return;
 		}
+		eu_einvoice.viewer._patch_sidebar_xml_preview(frm);
 		eu_einvoice.viewer._decorate_sidebar_attachments(frm);
 		eu_einvoice.viewer._decorate_attach_fields(frm);
 	},
 
+	/**
+	 * Frappe's sidebar preview only supports image/PDF/CSV. For XML, detect first
+	 * (reuse server ``detect_einvoice_format``); open our viewer only for CII/UBL.
+	 * Other XML keeps Frappe's "Preview not available…" message.
+	 * PDF stays with Frappe; the status icon still opens KoSIT for ZUGFeRD.
+	 */
+	_patch_sidebar_xml_preview: function (frm) {
+		const attachments = frm.attachments;
+		if (!attachments || attachments._eu_einvoice_xml_preview_patched) {
+			return;
+		}
+		attachments._eu_einvoice_xml_preview_patched = true;
+		const original = attachments.show_attachment_preview.bind(attachments);
+		attachments.show_attachment_preview = function (attachment, file_url) {
+			const name = (attachment?.file_name || file_url || "").toLowerCase().split("?")[0];
+			if (!name.endsWith(".xml") || !attachment?.name) {
+				return original(attachment, file_url);
+			}
+			frappe.call({
+				method: "eu_einvoice.european_e_invoice.viewer.is_viewable_einvoice",
+				args: { file_name: attachment.name },
+				callback: (r) => {
+					if (r.message) {
+						eu_einvoice.viewer.open({ file_name: attachment.name });
+					} else {
+						original(attachment, file_url);
+					}
+				},
+			});
+		};
+	},
+
 	_eye_button: function (file_name, result) {
 		// span (not <a>/<button>): sidebar pills are already <button> elements
+		// result may be null/undefined while validation is queued or has no protocol yet.
 		const status_class =
 			result === "Valid"
 				? "is-valid"
@@ -115,8 +154,11 @@ eu_einvoice.viewer = {
 				  ? "is-invalid"
 				  : result === "Unsupported"
 				    ? "is-unsupported"
-				    : "is-pending";
-		const icon_name = result === "Valid" ? "file-check" : result === "Invalid" ? "file-x" : "file";
+				    : result === "Error"
+				      ? "is-error"
+				      : "is-pending";
+		const icon_name =
+			result === "Valid" ? "file-check" : result === "Invalid" || result === "Error" ? "file-x" : "file";
 		const $btn =
 			$(`<span class="eu-einvoice-view-btn ${status_class}" role="button" tabindex="0" title="${__(
 				"View e-Invoice"
@@ -148,14 +190,15 @@ eu_einvoice.viewer = {
 		const file_names = attachments.map((row) => row.name).filter(Boolean);
 		const by_file = await frappe.xcall("eu_einvoice.european_e_invoice.viewer.files_with_protocol", {
 			identifiers: file_names,
+			attached_to_doctype: frm.doctype,
+			attached_to_name: frm.doc.name,
 		});
 		if (!by_file || !Object.keys(by_file).length) {
 			return;
 		}
 
 		attachments.forEach((attachment) => {
-			const result = by_file[attachment.name];
-			if (!result) {
+			if (!(attachment.name in by_file)) {
 				return;
 			}
 			const $row = frm.attachments.parent
@@ -166,7 +209,7 @@ eu_einvoice.viewer = {
 			}
 			// Sibling of the truncated label flex, immediately left of the remove (X) control
 			const $pill = $row.find(".data-pill");
-			const $btn = eu_einvoice.viewer._eye_button(attachment.name, result);
+			const $btn = eu_einvoice.viewer._eye_button(attachment.name, by_file[attachment.name]);
 			const $remove = $pill.children(".remove-btn");
 			if ($remove.length) {
 				$remove.before($btn);
@@ -198,6 +241,8 @@ eu_einvoice.viewer = {
 
 		const by_file = await frappe.xcall("eu_einvoice.european_e_invoice.viewer.files_with_protocol", {
 			identifiers: urls,
+			attached_to_doctype: frm.doctype,
+			attached_to_name: frm.doc.name,
 		});
 		const file_names = Object.keys(by_file || {});
 		if (!file_names.length) {
@@ -205,7 +250,11 @@ eu_einvoice.viewer = {
 		}
 
 		const files = await frappe.db.get_list("File", {
-			filters: { name: ["in", file_names] },
+			filters: {
+				name: ["in", file_names],
+				attached_to_doctype: frm.doctype,
+				attached_to_name: frm.doc.name,
+			},
 			fields: ["name", "file_url"],
 			limit: file_names.length,
 		});
@@ -219,7 +268,7 @@ eu_einvoice.viewer = {
 		attach_fields.forEach((df) => {
 			const value = frm.doc[df.fieldname];
 			const file_name = url_to_name[value];
-			if (!file_name) {
+			if (!file_name || !(file_name in by_file)) {
 				return;
 			}
 			const $link = frm.get_field(df.fieldname)?.$value?.find(".attached-file-link");

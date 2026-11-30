@@ -9,9 +9,11 @@ roles:
 
 ## E-invoice viewer
 
-Use **View e-Invoice** on **Sales Invoice** (menu) or **E Invoice Import** (button) to open a standardized HTML preview.
+Use **View e-Invoice** on **Sales Invoice** (menu) or **E Invoice Import** (button) to open a standardized HTML preview of the document's e-invoice XML.
 
-On **E Invoice Import** and **Purchase Invoice**, attachments (sidebar) and *Attach* / *Attach Image* fields whose **File** has an **E Invoice Protocol** show a small file icon next to the file name (`file` while Unsupported, green `file-check` when Valid, red `file-x` when Invalid). Clicking it opens the same viewer for that file. When a protocol exists, the viewer dialog offers **Open Protocol** to jump to that **E Invoice Protocol**.
+On **Sales Invoice**, **E Invoice Import**, and **Purchase Invoice**, XML/PDF attachments (sidebar) and *Attach* / *Attach Image* fields show a small file icon as soon as the **File** is readable - you do not need a protocol row to open the preview. The icon uses protocol *Result* when present (`file` while pending / Unsupported, green `file-check` when Valid, red `file-x` when Invalid, orange when Error). Clicking the icon opens the viewer for that file. Clicking an XML file name in the sidebar opens the viewer only when the file is CII/UBL (same detection as the renderer); other XML keeps Frappe's "Preview not available for this file type." PDF file names keep Frappe's PDF preview; use the icon for ZUGFeRD / Factur-X. When a protocol exists, the viewer dialog offers **Open Protocol**.
+
+Attach-time Schematron / **E Invoice Protocol** still runs only for **E Invoice Import** and **Purchase Invoice**, not for **Sales Invoice** attachments.
 
 The viewer uses the [KoSIT XRechnung visualization](https://github.com/itplr-kosit/xrechnung-visualization) stylesheets (vendored in the app) and the same SaxonC engine as Schematron validation. It supports:
 
@@ -34,10 +36,10 @@ There is no settings table for protocol: attach-time Schematron runs only when a
 
 ### When validation runs
 
-1. **Attach (validation):** When a **File** is attached to **E Invoice Import** or **Purchase Invoice**, Schematron is queued (short queue) via `get_validation_errors`. This covers **File** saves (sidebar attach) and parent document saves that set an *Attach* / *Attach Image* field on the parent or in a child table (e.g. **Purchase Invoice** *Supplier Invoice File*): selecting an existing File Manager upload attaches the owned orphan without File events, so validation also runs from the parent `on_update` path.
-2. **E Invoice Import:** Schematron runs in `before_save` when *E Invoice* (`einvoice`) changes, but the protocol row is written only after Frappe attaches the **File** (`on_update`), so the result keeps `file` and `content_hash`. Extra sidebar files on the same import are validated like other attachments. XRechnung imports also run EN 16931, matching outbound and attach-time validation. Missing or unrecognized CII guidelines use the EN 16931 ruleset.
+1. **Attach (validation):** When a **File** is attached to **E Invoice Import** or **Purchase Invoice**, Schematron is queued (short queue) via `get_validation_errors`. This covers **File** saves (sidebar attach) and parent document saves that set an *Attach* / *Attach Image* field on the parent or in a child table (e.g. **Purchase Invoice** *Supplier Invoice File*): selecting an existing File Manager upload attaches the owned orphan without File events, so validation also runs from the parent `on_change` path (after Frappe's `attach_files_to_document`).
+2. **E Invoice Import:** Schematron runs in `before_save` when *E Invoice* (`einvoice`) changes, but the protocol row is written only after Frappe attaches the **File** (`on_change`), so the result keeps `file` and `content_hash`. Extra sidebar files on the same import are validated like other attachments. XRechnung imports also run EN 16931, matching outbound and attach-time validation. Missing or unrecognized CII guidelines use the EN 16931 ruleset.
 3. **Existing protocol:** Once a protocol row exists for a **File**, Schematron is not re-run on re-attach; the protocol's reference fields are updated if needed.
 
-Each protocol stores validator, version, profile, *Ruleset Hash* (`ruleset_hash`), error/warning counts, error list, and result ("Valid" / "Invalid" / "Unsupported"). Non-CII formats (e.g. UBL) are marked "Unsupported" because Schematron validation is CII-only for now. XML with a DOCTYPE is stored as "Invalid" with that reason (Saxon refuses DTD / entity expansion); it is not left without a protocol row.
+Each protocol stores validator, version, profile, *Ruleset Hash* (`ruleset_hash`), error/warning counts, error list, and result ("Valid" / "Invalid" / "Unsupported" / "Error"). Non-CII formats (e.g. UBL) are marked "Unsupported" because Schematron validation is CII-only for now. XML with a DOCTYPE is stored as "Invalid" with that reason (Saxon refuses DTD / entity expansion). If the background validation job itself fails, the protocol is stored as "Error" with the failure reason so Accounts can see that a check was attempted; use **Retry Validation** on the protocol form to queue Schematron again.
 
-Protocol File hooks never raise into the upload/save path: unexpected failures are logged so a bad XML file cannot block **File** insert.
+Protocol File hooks never raise into the upload/save path: unexpected failures are logged and recorded on the protocol so a bad XML file cannot block **File** insert.

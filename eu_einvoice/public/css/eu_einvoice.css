@@ -37,6 +37,14 @@
 	color: var(--gray-600, var(--text-color));
 }
 
+.eu-einvoice-view-btn.is-error {
+	color: var(--orange-500, var(--yellow-600, var(--text-muted)));
+}
+
+.eu-einvoice-view-btn.is-error:hover {
+	color: var(--orange-600, var(--yellow-700, var(--text-color)));
+}
+
 .eu-einvoice-view-btn.is-pending:hover {
 	color: var(--text-color);
 }

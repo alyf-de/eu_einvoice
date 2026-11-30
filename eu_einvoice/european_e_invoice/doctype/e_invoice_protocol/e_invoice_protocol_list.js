@@ -13,5 +13,8 @@ frappe.listview_settings["E Invoice Protocol"] = {
 		if (doc.result === "Unsupported") {
 			return [__("Unsupported"), "grey", "result,=,Unsupported"];
 		}
+		if (doc.result === "Error") {
+			return [__("Error"), "orange", "result,=,Error"];
+		}
 	},
 };

@@ -12,5 +12,26 @@ frappe.ui.form.on("E Invoice Protocol", {
 				eu_einvoice.viewer.open({ file_name: frm.doc.file });
 			});
 		}
+
+		if (frm.doc.result === "Error" && frm.doc.file) {
+			frm.add_custom_button(__("Retry Validation"), () => {
+				frappe.call({
+					method: "eu_einvoice.european_e_invoice.protocol.retry_protocol_validation",
+					args: { protocol_name: frm.doc.name },
+					freeze: true,
+					freeze_message: __("Queueing validation…"),
+					callback: (r) => {
+						if (!r.message) {
+							return;
+						}
+						frappe.show_alert({
+							message: __("Validation queued."),
+							indicator: "blue",
+						});
+						frm.reload_doc();
+					},
+				});
+			});
+		}
 	},
 });

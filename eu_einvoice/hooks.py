@@ -149,16 +149,13 @@ doc_events = {
 		"on_update": "eu_einvoice.european_e_invoice.protocol.maybe_validate_protocol_on_attach",
 		"on_trash": "eu_einvoice.european_e_invoice.protocol.delete_protocol_for_file",
 	},
-	# After frappe.core.doctype.file.utils.attach_files_to_document:
-	# owned orphans are attached via db.set_value (no File.on_update).
+	# After Frappe's on_update "*" attach_files_to_document (owned orphans via db.set_value).
+	# DocType-specific on_update runs before that wildcard, so use on_change instead.
 	"E Invoice Import": {
-		"on_update": "eu_einvoice.european_e_invoice.protocol.maybe_validate_protocol_on_parent_attach",
+		"on_change": "eu_einvoice.european_e_invoice.protocol.maybe_validate_protocol_on_parent_attach",
 	},
 	"Purchase Invoice": {
-		"on_update": "eu_einvoice.european_e_invoice.protocol.maybe_validate_protocol_on_parent_attach",
-		"on_update_after_submit": (
-			"eu_einvoice.european_e_invoice.protocol.maybe_validate_protocol_on_parent_attach"
-		),
+		"on_change": "eu_einvoice.european_e_invoice.protocol.maybe_validate_protocol_on_parent_attach",
 	},
 }
 

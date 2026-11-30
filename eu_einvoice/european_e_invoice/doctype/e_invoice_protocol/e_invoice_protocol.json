@@ -46,7 +46,7 @@
    "fieldtype": "Select",
    "in_standard_filter": 1,
    "label": "Result",
-   "options": "Valid\nInvalid\nUnsupported",
+   "options": "Valid\nInvalid\nUnsupported\nError",
    "read_only": 1,
    "reqd": 1
   },
@@ -213,7 +213,7 @@
    "read_only": 1
   },
   {
-   "description": "SHA-256 of the Schematron stylesheet(s) used for this result. Part of the reuse key with Content Hash and XML Hash.",
+   "description": "SHA-256 of the Schematron stylesheet(s) and Factur-X code lists used for this result.",
    "fieldname": "ruleset_hash",
    "fieldtype": "Data",
    "label": "Ruleset Hash",

@@ -25,7 +25,7 @@ class EInvoiceProtocol(Document):
 		message_count: DF.Int
 		reference_doctype: DF.Link | None
 		reference_name: DF.DynamicLink | None
-		result: DF.Literal["Valid", "Invalid", "Unsupported"]
+		result: DF.Literal["Valid", "Invalid", "Unsupported", "Error"]
 		ruleset_hash: DF.Data | None
 		validation_errors: DF.Text | None
 		validation_timestamp: DF.Datetime | None

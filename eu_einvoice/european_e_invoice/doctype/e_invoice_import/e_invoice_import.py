@@ -254,7 +254,7 @@ class EInvoiceImport(Document):
 		if any(validation_warnings):
 			self.validation_warnings += "\n".join(validation_warnings)
 
-		# Defer protocol write until after attach_files (parent on_update hook).
+		# Defer protocol write until after attach_files (parent on_change hook).
 		self.flags.einvoice_protocol_payload = {
 			"xml_bytes": xml_bytes,
 			"errors": list(validation_errors) if validation_errors else [],
