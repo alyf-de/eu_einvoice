@@ -117,6 +117,8 @@ Document-level discounts are currently not supported, because the e invoice stan
 
 During validation of the **Sales Invoice**, the potential eInvoice is created and validated against the schematron rules for the selected _E Invoice Profile_, so that you can see any potential problems before submitting it.
 
+Schematron messages that name an EN 16931 business term (BT/BG) get a short hint with the matching Desk field when the app knows one (for example BT-29 → **Customer** _Supplier Numbers_). On **Sales Invoice**, those hints are clickable. Enriched errors are stored with a blank line between messages (plain-text hint lines under each rule); older invoices that used a single newline per message still render.
+
 ## Export Sales Invoice as XML (XRechnung) or PDF+XML (ZUGFeRD)
 
 To download the XML file (XRechnung), open a **Sales Invoice** and click on "..." > "Download eInvoice".

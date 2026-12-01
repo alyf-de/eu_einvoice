@@ -1,6 +1,7 @@
 frappe.ui.form.on("Sales Invoice", {
 	refresh: function (frm) {
 		frm.trigger("add_einvoice_button");
+		frm.trigger("render_einvoice_validation_nav");
 
 		if (!frm.is_dirty() && !frm.doc.einvoice_is_correct && frm.doc.einvoice_profile) {
 			frm.dashboard.set_headline_alert(__("Please note the validation errors of the e-invoice."));
@@ -19,5 +20,12 @@ frappe.ui.form.on("Sales Invoice", {
 				"_blank"
 			);
 		});
+	},
+	render_einvoice_validation_nav: function (frm) {
+		if (!(eu_einvoice && eu_einvoice.validation_nav && eu_einvoice.validation_nav.enhance_field)) {
+			return;
+		}
+		eu_einvoice.validation_nav.enhance_field(frm, "validation_errors");
+		eu_einvoice.validation_nav.enhance_field(frm, "validation_warnings");
 	},
 });

@@ -22,6 +22,11 @@ from frappe.model.naming import parse_naming_series
 from frappe.utils import cstr
 from frappe.utils.data import cint, date_diff, flt, getdate, to_markdown
 
+from eu_einvoice.business_term_hints import (
+	ERROR_BLOCK_SEPARATOR,
+	enrich_validation_errors,
+	render_validation_html,
+)
 from eu_einvoice.common_codes import CommonCodeRetriever
 from eu_einvoice.schematron import get_validation_errors
 from eu_einvoice.utils import EInvoiceProfile, get_drafthorse_schema, get_guideline
@@ -724,8 +729,13 @@ def validate_doc(doc, event):
 		validate_einvoice(doc)
 
 		if not doc.einvoice_is_correct and settings.should_show_message(doc.docstatus):
+			# Real Desk form hrefs (get_absolute_url); no allow_dangerous_html needed.
 			frappe.msgprint(
-				msg=doc.validation_errors.replace("\n", "<br><br>"),
+				msg=render_validation_html(
+					doc.validation_errors,
+					source_doctype=doc.doctype,
+					source_name=doc.name,
+				),
 				title=_("E Invoice is not correct"),
 				raise_exception=settings.should_raise_exception(doc.docstatus),
 			)
@@ -764,12 +774,12 @@ def validate_einvoice(doc: FrappeDocument):
 		return
 
 	if any(validation_errors):
-		doc.validation_errors += "\n".join(validation_errors)
+		doc.validation_errors += ERROR_BLOCK_SEPARATOR.join(enrich_validation_errors(validation_errors))
 	else:
 		doc.einvoice_is_correct = 1
 
 	if any(warnings):
-		doc.validation_warnings += "\n".join(warnings)
+		doc.validation_warnings += ERROR_BLOCK_SEPARATOR.join(enrich_validation_errors(warnings))
 
 
 def attach_xml_on_submit(doc: FrappeDocument, event: str):
