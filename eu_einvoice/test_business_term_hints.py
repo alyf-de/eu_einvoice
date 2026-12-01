@@ -5,6 +5,7 @@ from frappe.utils.html_utils import clean_html
 
 from eu_einvoice.business_term_hints import (
 	FieldHint,
+	build_validation_html,
 	enrich_validation_error,
 	enrich_validation_errors,
 	extract_business_term_codes,
@@ -155,6 +156,41 @@ class TestBusinessTermHints(unittest.TestCase):
 			f"{_form_url('E Invoice Settings', 'E Invoice Settings')}?einvoice_hint=1#vat_exemption_reason_text",
 		)
 
+	def test_hint_href_marks_current_form(self):
+		hint = FieldHint("Sales Invoice", "Buyer Reference", "buyer_reference")
+		href = hint_href(
+			hint,
+			invoice_doctype="Sales Invoice",
+			invoice_name="ACC-SINV-1",
+			current_form=True,
+		)
+		self.assertEqual(
+			href,
+			f"{_form_url('Sales Invoice', 'ACC-SINV-1')}?einvoice_hint=1&einvoice_current=1#buyer_reference",
+		)
+
+	def test_build_validation_html_uses_passed_link_values(self):
+		html = build_validation_html(
+			"[BR-CO-26] Seller identifier (BT-29) is required.",
+			source_doctype="Sales Invoice",
+			source_name="new-unsaved",
+			link_values={"customer": "Customer From Memory"},
+		)
+		self.assertIn(
+			f"{_form_url('Customer', 'Customer From Memory')}?einvoice_hint=1#supplier_numbers",
+			html,
+		)
+
+	def test_build_validation_html_marks_current_form_for_same_doc(self):
+		html = build_validation_html(
+			"[BR-10]-Buyer postal address (BG-8).",
+			source_doctype="Sales Invoice",
+			source_name="new-unsaved",
+			link_values={},
+		)
+		self.assertIn("einvoice_current=1", html)
+		self.assertIn("customer_address", html)
+
 	def test_render_validation_html_has_desk_href(self):
 		text = (
 			'[BR-DE-15] Das Element "Buyer reference" (BT-10) muss übermittelt werden.\n'
@@ -165,8 +201,10 @@ class TestBusinessTermHints(unittest.TestCase):
 			source_doctype="Sales Invoice",
 			source_name="ACC-SINV-1",
 		)
+		# Non-existent name in unit tests → current_form marker on same-doc links.
+		# escape_html turns & into &amp; inside the attribute.
 		self.assertIn(
-			f'href="{_form_url("Sales Invoice", "ACC-SINV-1")}?einvoice_hint=1#buyer_reference"',
+			f'href="{_form_url("Sales Invoice", "ACC-SINV-1")}?einvoice_hint=1&amp;einvoice_current=1#buyer_reference"',
 			html,
 		)
 		self.assertIn('class="einvoice-field-nav"', html)
@@ -180,7 +218,10 @@ class TestBusinessTermHints(unittest.TestCase):
 			source_doctype="Sales Invoice",
 			source_name="ACC-SINV-1",
 		)
-		href = f"{_form_url('Sales Invoice', 'ACC-SINV-1')}?einvoice_hint=1#customer_address"
+		href = (
+			f"{_form_url('Sales Invoice', 'ACC-SINV-1')}"
+			"?einvoice_hint=1&amp;einvoice_current=1#customer_address"
+		)
 		self.assertIn(f'href="{href}"', html)
 		cleaned = clean_html(html)
 		self.assertIn("BG-8", cleaned)
@@ -239,7 +280,7 @@ class TestBusinessTermHints(unittest.TestCase):
 		self.assertNotIn("<img", html)
 		self.assertIn("&lt;script&gt;", html)
 		self.assertIn("&lt;img", html)
-		self.assertIn("einvoice_hint=1#buyer_reference", html)
+		self.assertIn("einvoice_hint=1&amp;einvoice_current=1#buyer_reference", html)
 
 	def test_render_validation_html_multi_block(self):
 		text = "[BR-10]-Buyer postal address (BG-8).\n\n[BR-DE-15] Buyer reference (BT-10) missing."
@@ -267,7 +308,7 @@ class TestBusinessTermHints(unittest.TestCase):
 		self.assertIn("Second line with more detail.", html)
 		self.assertNotIn("BT-10 -&gt;", html)
 		self.assertNotIn("BT-10 ->", html)
-		self.assertIn("einvoice_hint=1#buyer_reference", html)
+		self.assertIn("einvoice_hint=1&amp;einvoice_current=1#buyer_reference", html)
 
 	def test_bg_10_is_unmapped(self):
 		self.assertEqual(get_hints_for_code("BG-10"), ())

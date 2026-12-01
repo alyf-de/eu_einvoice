@@ -24,8 +24,9 @@ from frappe.utils.data import cint, date_diff, flt, getdate, to_markdown
 
 from eu_einvoice.business_term_hints import (
 	ERROR_BLOCK_SEPARATOR,
+	build_validation_html,
 	enrich_validation_errors,
-	render_validation_html,
+	link_values_from_doc,
 )
 from eu_einvoice.common_codes import CommonCodeRetriever
 from eu_einvoice.schematron import get_validation_errors
@@ -729,12 +730,13 @@ def validate_doc(doc, event):
 		validate_einvoice(doc)
 
 		if not doc.einvoice_is_correct and settings.should_show_message(doc.docstatus):
-			# Real Desk form hrefs (get_absolute_url); no allow_dangerous_html needed.
+			# Use in-memory link values: validate runs before the invoice is written.
 			frappe.msgprint(
-				msg=render_validation_html(
+				msg=build_validation_html(
 					doc.validation_errors,
 					source_doctype=doc.doctype,
 					source_name=doc.name,
+					link_values=link_values_from_doc(doc),
 				),
 				title=_("E Invoice is not correct"),
 				raise_exception=settings.should_raise_exception(doc.docstatus),

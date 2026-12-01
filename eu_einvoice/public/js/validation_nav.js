@@ -18,6 +18,7 @@ eu_einvoice.validation_nav._parse_desk_href = function (href) {
 			name: decodeURIComponent(parts.slice(1).join("/")),
 			scroll_to: url.hash ? decodeURIComponent(url.hash.slice(1)) : "",
 			route: url.pathname,
+			current_form: url.searchParams.get("einvoice_current") === "1",
 		};
 	} catch (e) {
 		return null;
@@ -100,7 +101,16 @@ eu_einvoice.validation_nav._frm_matches = function (frm, parsed) {
 		parsed &&
 		parsed.scroll_to &&
 		frappe.router.slug(frm.doctype) === parsed.doctype_slug &&
-		frm.docname === parsed.name
+		(frm.docname === parsed.name || parsed.current_form)
+	);
+};
+
+eu_einvoice.validation_nav._is_same_doc = function (frm, parsed) {
+	return (
+		frm &&
+		frm.docname &&
+		frappe.router.slug(frm.doctype) === parsed.doctype_slug &&
+		(frm.docname === parsed.name || parsed.current_form)
 	);
 };
 
@@ -131,6 +141,11 @@ eu_einvoice.validation_nav._on_desk_link_click = function (e) {
 		return;
 	}
 
+	// Let the browser open a new tab / window (same as Frappe's router click handler).
+	if (e.ctrlKey || e.metaKey || e.shiftKey || (typeof e.button === "number" && e.button !== 0)) {
+		return;
+	}
+
 	const parsed = eu_einvoice.validation_nav._parse_desk_href(anchor.getAttribute("href"));
 	if (!parsed) {
 		return;
@@ -143,11 +158,7 @@ eu_einvoice.validation_nav._on_desk_link_click = function (e) {
 	}
 
 	const frm = eu_einvoice.validation_nav._frm_for_panel(anchor);
-	const same_doc =
-		frm &&
-		frm.docname &&
-		frappe.router.slug(frm.doctype) === parsed.doctype_slug &&
-		frm.docname === parsed.name;
+	const same_doc = eu_einvoice.validation_nav._is_same_doc(frm, parsed);
 
 	eu_einvoice.validation_nav.after_dialog_closes(() => {
 		if (same_doc && parsed.scroll_to) {
@@ -205,16 +216,21 @@ eu_einvoice.validation_nav.enhance_field = function (frm, fieldname) {
 	}
 
 	const text = frm.doc[fieldname] || "";
+	const docname = frm.docname || "";
 	const cache_key = "_einvoice_nav_" + fieldname;
-	if (frm[cache_key] === text && field.$wrapper.find(".einvoice-validation-nav").length) {
+	const cache_val = docname + "\n" + text;
+	if (frm[cache_key] === cache_val && field.$wrapper.find(".einvoice-validation-nav").length) {
 		return;
 	}
-	frm[cache_key] = text;
+	frm[cache_key] = cache_val;
 
 	field.$wrapper.find(".einvoice-validation-nav").remove();
 	if (!text) {
 		return;
 	}
+
+	const request_docname = docname;
+	const request_text = text;
 
 	frappe.call({
 		method: "eu_einvoice.business_term_hints.render_validation_html",
@@ -224,10 +240,19 @@ eu_einvoice.validation_nav.enhance_field = function (frm, fieldname) {
 			source_name: frm.docname,
 		},
 		callback: (r) => {
-			const f = frm.get_field(fieldname);
-			if (!r.message || !f) {
+			// Form is reused across documents; drop stale responses.
+			if (
+				!r.message ||
+				frm.docname !== request_docname ||
+				(frm.doc[fieldname] || "") !== request_text
+			) {
 				return;
 			}
+			const f = frm.get_field(fieldname);
+			if (!f || !f.$wrapper) {
+				return;
+			}
+			f.$wrapper.find(".einvoice-validation-nav").remove();
 			const $panel = $(
 				`<div class="einvoice-validation-nav border rounded p-2 mt-2" style="line-height: 1.7;"></div>`
 			);

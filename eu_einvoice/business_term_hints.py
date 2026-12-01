@@ -415,6 +415,13 @@ def _link_fieldnames() -> list[str]:
 	return sorted(names)
 
 
+def link_values_from_doc(doc) -> dict:
+	"""Link field values from an in-memory **Sales Invoice** (pre-save validation)."""
+	if not doc or getattr(doc, "doctype", None) != "Sales Invoice":
+		return {}
+	return {fieldname: doc.get(fieldname) for fieldname in _link_fieldnames() if doc.get(fieldname)}
+
+
 def _link_values_for_source(source_doctype: str | None, source_name: str | None) -> dict:
 	"""Read Sales Invoice link fields used by hints (permission-checked when the doc exists)."""
 	if source_doctype != "Sales Invoice" or not source_name:
@@ -434,13 +441,17 @@ def _desk_form_path(doctype: str, name: str) -> str:
 	return get_absolute_url(doctype, name)
 
 
-def _mark_hint_href(path: str, fieldname: str | None = None) -> str:
+def _mark_hint_href(path: str, fieldname: str | None = None, *, current_form: bool = False) -> str:
 	"""Add ``einvoice_hint=1`` so Desk JS can ignore unrelated msgprint links.
 
 	Query params survive msgprint ``clean_html`` (class/data-* do not on v16+).
+	``einvoice_current=1`` marks same-invoice targets when the name is not yet
+	persisted (first save rejected after naming), so Desk focuses the open form.
 	"""
 	sep = "&" if "?" in path else "?"
 	href = f"{path}{sep}einvoice_hint=1"
+	if current_form:
+		href = f"{href}&einvoice_current=1"
 	if fieldname:
 		href = f"{href}#{quote(fieldname, safe='')}"
 	return href
@@ -452,6 +463,7 @@ def hint_href(
 	invoice_doctype: str | None,
 	invoice_name: str | None,
 	link_values: dict | None = None,
+	current_form: bool = False,
 ) -> str | None:
 	"""Desk form path for a hint (``/app`` or ``/desk`` via ``get_absolute_url``).
 
@@ -472,11 +484,19 @@ def hint_href(
 			return _mark_hint_href(path, hint.fieldname)
 		if invoice_doctype and invoice_name:
 			# Link empty on the invoice: jump to the link field first.
-			return _mark_hint_href(_desk_form_path(invoice_doctype, invoice_name), hint.link_field)
+			return _mark_hint_href(
+				_desk_form_path(invoice_doctype, invoice_name),
+				hint.link_field,
+				current_form=current_form,
+			)
 		return None
 
 	if invoice_doctype and invoice_name and hint.fieldname:
-		return _mark_hint_href(_desk_form_path(invoice_doctype, invoice_name), hint.fieldname)
+		return _mark_hint_href(
+			_desk_form_path(invoice_doctype, invoice_name),
+			hint.fieldname,
+			current_form=current_form,
+		)
 	return None
 
 
@@ -486,6 +506,7 @@ def format_hints_html_for_codes(
 	invoice_doctype: str | None = None,
 	invoice_name: str | None = None,
 	link_values: dict | None = None,
+	current_form: bool = False,
 ) -> str | None:
 	"""HTML hint lines with Desk form anchors (version-aware paths)."""
 	blocks: list[str] = []
@@ -498,6 +519,7 @@ def format_hints_html_for_codes(
 				invoice_doctype=invoice_doctype,
 				invoice_name=invoice_name,
 				link_values=link_values,
+				current_form=current_form,
 			)
 			if href:
 				# class helps the form panel; msgprint clean_html may strip it.
@@ -548,20 +570,17 @@ def _split_error_blocks(text: str) -> list[str]:
 	]
 
 
-@frappe.whitelist(methods=["GET", "POST"])
-@frappe.read_only()
-def render_validation_html(
+def build_validation_html(
 	text: str | None = None,
+	*,
 	source_doctype: str | None = None,
 	source_name: str | None = None,
+	link_values: dict | None = None,
 ) -> str:
-	"""Turn stored validation_errors / warnings text into HTML with Desk links.
+	"""Turn validation text into HTML with Desk links.
 
-	Blocks are separated by a blank line (see ERROR_BLOCK_SEPARATOR); legacy
-	single-newline storage is still accepted. Schematron text is escaped; BT/BG
-	codes drive form hrefs from ``get_absolute_url``. Pass ``source_doctype`` /
-	``source_name`` (**Sales Invoice** only) so linked masters and field hashes
-	resolve correctly.
+	Pass ``link_values`` from the in-memory invoice during validate (before DB
+	write). Omit it to load link fields from the database (browser whitelist).
 	"""
 	if not text:
 		return ""
@@ -570,7 +589,17 @@ def render_validation_html(
 		source_doctype = None
 		source_name = None
 
-	link_values = _link_values_for_source(source_doctype, source_name)
+	if link_values is None:
+		link_values = _link_values_for_source(source_doctype, source_name)
+
+	# Named but not yet inserted (first save rejected after naming): Desk still
+	# shows the temporary form identity, so mark same-invoice links as current.
+	current_form = bool(
+		source_doctype == "Sales Invoice"
+		and source_name
+		and not frappe.db.exists(source_doctype, source_name)
+	)
+
 	blocks = _split_error_blocks(text)
 	html_parts: list[str] = []
 	for block in blocks:
@@ -581,9 +610,25 @@ def render_validation_html(
 			invoice_doctype=source_doctype,
 			invoice_name=source_name,
 			link_values=link_values,
+			current_form=current_form,
 		)
 		if hint_html:
 			html_parts.append(f"{escaped_rule}<br>{hint_html}")
 		else:
 			html_parts.append(escaped_rule)
 	return "<br><br>".join(html_parts)
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+@frappe.read_only()
+def render_validation_html(
+	text: str | None = None,
+	source_doctype: str | None = None,
+	source_name: str | None = None,
+) -> str:
+	"""Whitelisted HTML renderer; link values come from a permission-checked DB read."""
+	return build_validation_html(
+		text,
+		source_doctype=source_doctype,
+		source_name=source_name,
+	)
