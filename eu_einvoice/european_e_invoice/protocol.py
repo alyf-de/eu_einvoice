@@ -603,21 +603,29 @@ def attachment_candidate_kind(doc) -> str | None:
 
 
 def _read_xml_bytes_quiet(file_doc) -> bytes | None:
-	"""Extract XML without throwing user-facing Import dialogs. Never raises."""
-	try:
-		content = _file_content_as_bytes(file_doc)
-		name = (file_doc.file_name or file_doc.file_url or "").lower()
-		suffix = Path(name).suffix
-		if suffix == ".xml":
-			return content
-		if suffix == ".pdf":
-			from facturx import get_xml_from_pdf
+	"""Extract XML without throwing user-facing Import dialogs.
 
-			_xml_filename, xml_bytes = get_xml_from_pdf(content, check_xsd=False)
-			return xml_bytes or None
-	except Exception:
+	Returns ``None`` for ordinary non-invoice files (wrong type, PDF without
+	embedded XML). Unexpected storage / IO failures propagate so
+	``validate_protocol_for_file`` can record *Result* "Error".
+	"""
+	name = (file_doc.file_name or file_doc.file_url or "").lower()
+	suffix = Path(name).suffix
+	if suffix not in (".xml", ".pdf"):
 		return None
-	return None
+
+	content = _file_content_as_bytes(file_doc)
+	if suffix == ".xml":
+		return content
+
+	from facturx import get_xml_from_pdf
+
+	try:
+		_xml_filename, xml_bytes = get_xml_from_pdf(content, check_xsd=False)
+	except Exception:
+		# Non-Factur-X / unreadable PDF payload - treat as no e-invoice.
+		return None
+	return xml_bytes or None
 
 
 def _cheap_profile(xml_bytes: bytes, einvoice_format: EInvoiceFormat) -> str | None:

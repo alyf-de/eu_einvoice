@@ -8,7 +8,7 @@ import frappe
 from frappe import _
 from frappe.utils import parse_json
 
-from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import get_xml_bytes
+from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import xml_bytes_from_file_doc
 from eu_einvoice.european_e_invoice.einvoice import get_einvoice, get_generator_class
 from eu_einvoice.european_e_invoice.protocol import attachment_candidate_kind
 from eu_einvoice.saxon import UnsafeXMLError
@@ -251,33 +251,35 @@ def _xml_from_readable_file_url(file_url: str, doc) -> bytes:
 	Attach fields can store arbitrary private URLs even when inserting a linked
 	**File** fails. Never read from disk until File read permission is confirmed.
 	Lookup is scoped to ``doc`` so shared ``file_url`` copies do not mix parents.
+	MariaDB may match ``file_url`` without case; keep only the exact URL.
 	"""
-	file_names = frappe.get_list(
+	rows = frappe.get_list(
 		"File",
 		filters={
 			"file_url": file_url,
 			"attached_to_doctype": doc.doctype,
 			"attached_to_name": doc.name,
 		},
-		pluck="name",
-		limit=1,
+		fields=["name", "file_url"],
+		limit=20,
 	)
-	if not file_names:
+	file_name = next((row.name for row in rows if row.file_url == file_url), None)
+	if not file_name:
 		frappe.throw(_("No permission to access this file."), frappe.PermissionError)
 
-	file_doc = frappe.get_doc("File", file_names[0])
+	file_doc = frappe.get_doc("File", file_name)
 	file_doc.check_permission("read")
 	return _xml_from_file_doc(file_doc)
 
 
 def _xml_from_file_doc(file_doc) -> bytes:
-	"""Read XML from a File, extracting from PDF when needed."""
+	"""Read XML from an already-authorized File, extracting from PDF when needed."""
 	if file_doc.is_folder or file_doc.is_remote_file:
 		frappe.throw(_("Cannot visualize a folder or remote file."))
 
-	file_url = file_doc.file_url
-	if not file_url:
+	if not file_doc.file_url and not file_doc.get("content"):
 		frappe.throw(_("File has no content."))
 
-	# Reuse Import helper which understands .xml and ZUGFeRD/Factur-X PDF
-	return get_xml_bytes(file_url)
+	# Reuse Import helper which understands .xml and ZUGFeRD/Factur-X PDF.
+	# Do not re-resolve by ``file_url`` - MariaDB may return another private File.
+	return xml_bytes_from_file_doc(file_doc)

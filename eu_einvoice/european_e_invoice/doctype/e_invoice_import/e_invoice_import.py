@@ -599,13 +599,30 @@ def is_ubl_xml(root) -> bool:
 
 def get_xml_bytes(einvoice: str) -> bytes:
 	"""Reads the XML data from the attached XML or PDF file via the **File** content API."""
-	file_name = frappe.db.get_value("File", {"file_url": einvoice}, "name")
-	if not file_name:
+	file_doc = _file_doc_by_url(einvoice)
+	if not file_doc:
 		frappe.throw(_("File not found."))
+	return xml_bytes_from_file_doc(file_doc)
 
-	file_doc = frappe.get_doc("File", file_name)
+
+def _file_doc_by_url(file_url: str):
+	"""Resolve ``file_url`` to a **File** with an exact-case URL match.
+
+	MariaDB collations compare ``file_url`` without case, but legacy filesystem
+	storage is case-sensitive. ``Invoice.xml`` and ``invoice.xml`` can be different
+	blobs; pick only the row whose URL matches exactly.
+	"""
+	rows = frappe.get_all("File", filters={"file_url": file_url}, fields=["name", "file_url"])
+	for row in rows:
+		if row.file_url == file_url:
+			return frappe.get_doc("File", row.name)
+	return None
+
+
+def xml_bytes_from_file_doc(file_doc) -> bytes:
+	"""Extract e-invoice XML from an already-resolved **File** document."""
 	content = _file_content_as_bytes(file_doc)
-	suffix = Path(file_doc.file_name or einvoice).suffix.lower()
+	suffix = Path(file_doc.file_name or file_doc.file_url or "").suffix.lower()
 
 	if suffix == ".pdf":
 		xml_filename, xml_bytes = get_xml_from_pdf(content, check_xsd=False)

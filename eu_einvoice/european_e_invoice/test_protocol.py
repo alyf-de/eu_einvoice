@@ -8,6 +8,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import (
+	EInvoiceImport,
 	_file_content_as_bytes,
 	get_xml_bytes,
 )
@@ -95,10 +96,67 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		self.assertTrue(file_doc.file_url.startswith("/files/"))
 		self.assertEqual(_read_xml_bytes_quiet(file_doc), CII_FIXTURE.read_bytes())
 
+	def test_read_xml_bytes_quiet_propagates_storage_errors(self):
+		file_name = self._make_xml_file(
+			attached_to_doctype="Purchase Invoice",
+			attached_to_name="PINV-MISSING-BLOB",
+		)
+		file_doc = frappe.get_doc("File", file_name)
+		with patch(
+			"eu_einvoice.european_e_invoice.protocol._file_content_as_bytes",
+			side_effect=FileNotFoundError("missing blob"),
+		):
+			with self.assertRaises(FileNotFoundError):
+				_read_xml_bytes_quiet(file_doc)
+
+	def test_storage_read_failure_records_error_protocol(self):
+		file_name = self._make_xml_file(
+			attached_to_doctype="Purchase Invoice",
+			attached_to_name="PINV-READ-FAIL",
+		)
+		with patch(
+			"eu_einvoice.european_e_invoice.protocol._file_content_as_bytes",
+			side_effect=FileNotFoundError("missing blob"),
+		):
+			validate_protocol_for_file(file_name)
+
+		protocol = frappe.get_doc(
+			"E Invoice Protocol", frappe.db.get_value("E Invoice Protocol", {"file": file_name}, "name")
+		)
+		self.assertEqual(protocol.result, "Error")
+		self.assertIn("missing blob", protocol.validation_errors or "")
+
 	def test_get_xml_bytes_reads_public_file(self):
 		file_name = self._make_xml_file(is_private=0, file_name="public-import.xml")
 		file_doc = frappe.get_doc("File", file_name)
 		self.assertEqual(get_xml_bytes(file_doc.file_url), CII_FIXTURE.read_bytes())
+
+	def test_get_xml_bytes_uses_exact_case_file_url(self):
+		"""Case-insensitive DB match must not read a different private invoice blob."""
+		wanted = self._make_file(
+			content=CII_FIXTURE.read_bytes(),
+			file_name="case-wanted.xml",
+			is_private=1,
+		)
+		other = self._make_file(
+			content=UNSUPPORTED_XML,
+			file_name="case-other.xml",
+			is_private=1,
+		)
+		wanted_url = "/private/files/Invoice.xml"
+		other_url = "/private/files/invoice.xml"
+		# Older colliding row first - naive get_value would pick the wrong File.
+		colliding_rows = [
+			frappe._dict(name=other, file_url=other_url),
+			frappe._dict(name=wanted, file_url=wanted_url),
+		]
+
+		with patch(
+			"eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import.frappe.get_all",
+			return_value=colliding_rows,
+		):
+			self.assertEqual(get_xml_bytes(wanted_url), CII_FIXTURE.read_bytes())
+			self.assertEqual(get_xml_bytes(other_url), UNSUPPORTED_XML)
 
 	def test_file_content_as_bytes_preserves_bom_and_declared_charset(self):
 		"""Regression: default File.get_content() re-decodes text and rewrites bytes as UTF-8."""
@@ -525,8 +583,11 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		file_name = self._make_xml_file()
 		file_doc = frappe.get_doc("File", file_name)
 		xml_bytes = CII_FIXTURE.read_bytes()
-		import_name = "EII-XR-1"
-		self._attach_file_to_import(file_name, import_name)
+		import_doc = frappe.get_doc({"doctype": "E Invoice Import"}).insert(ignore_permissions=True)
+		self.addCleanup(lambda: frappe.delete_doc("E Invoice Import", import_doc.name, force=True))
+		self._attach_file_to_import(file_name, import_doc.name)
+		import_doc.einvoice = file_doc.file_url
+		import_doc.profile = EInvoiceProfile.XRECHNUNG.value
 
 		with patch(
 			"eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import.get_validation_errors",
@@ -535,19 +596,21 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 				(["xr-err"], ["xr-warn"]),
 				(["en-err"], ["en-warn"]),
 			]
-			# Call through store path with XRechnung profile after dual validation elsewhere
-			store_validation_from_import(
-				frappe._dict(
-					doctype="E Invoice Import",
-					name=import_name,
-					einvoice=file_doc.file_url,
-					profile=EInvoiceProfile.XRECHNUNG.value,
-				),
-				xml_bytes,
-				["xr-err", "en-err"],
-				["xr-warn", "en-warn"],
-			)
+			EInvoiceImport._validate_schematron(import_doc, xml_bytes)
 
+		self.assertEqual(mock_validate.call_count, 2)
+		self.assertEqual(mock_validate.call_args_list[0].args[1], EInvoiceProfile.XRECHNUNG)
+		self.assertEqual(mock_validate.call_args_list[1].args[1], EInvoiceProfile.EN16931)
+		payload = import_doc.flags.einvoice_protocol_payload
+		self.assertEqual(payload["errors"], ["xr-err", "en-err"])
+		self.assertEqual(payload["warnings"], ["xr-warn", "en-warn"])
+
+		store_validation_from_import(
+			import_doc,
+			payload["xml_bytes"],
+			payload["errors"],
+			payload["warnings"],
+		)
 		protocol = frappe.get_doc(
 			"E Invoice Protocol", frappe.db.get_value("E Invoice Protocol", {"file": file_name}, "name")
 		)

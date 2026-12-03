@@ -15,6 +15,7 @@ from eu_einvoice.european_e_invoice.viewer import (
 	_protocol_for_document,
 	_protocol_for_file,
 	_xml_from_document,
+	_xml_from_file_doc,
 	files_with_protocol,
 	is_viewable_einvoice,
 	render_from_file,
@@ -227,6 +228,44 @@ class TestEInvoiceViewer(IntegrationTestCase):
 			with self.assertRaises(frappe.PermissionError):
 				render_from_file(file_name)
 
+	def test_xml_from_file_doc_reads_authorized_file_not_url_lookup(self):
+		"""After permission checks, content must come from that File - not a URL rematch."""
+		authorized = self._make_private_xml_file()
+		authorized_doc = frappe.get_doc("File", authorized)
+		other = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": "other-collision.xml",
+				"content": b'<?xml version="1.0"?><other/>',
+				"is_private": 1,
+			}
+		)
+		with patch(
+			"eu_einvoice.european_e_invoice.protocol.maybe_validate_protocol_on_attach",
+			return_value=None,
+		):
+			other.insert(ignore_permissions=True)
+
+		# Same case-insensitive URL as the authorized file; different bytes.
+		frappe.db.set_value(
+			"File",
+			other.name,
+			"file_url",
+			authorized_doc.file_url,
+			update_modified=False,
+		)
+		# Make the colliding row older so a naive get_value would prefer it.
+		frappe.db.set_value("File", other.name, "creation", "2000-01-01 00:00:00", update_modified=False)
+		authorized_doc.reload()
+
+		with patch(
+			"eu_einvoice.european_e_invoice.viewer.xml_bytes_from_file_doc",
+			wraps=viewer_module.xml_bytes_from_file_doc,
+		) as mock_xml:
+			xml_bytes = _xml_from_file_doc(authorized_doc)
+			self.assertEqual(xml_bytes, CII_FIXTURE.read_bytes())
+			self.assertEqual(mock_xml.call_args.args[0].name, authorized)
+
 	def test_xml_from_document_denies_unreadable_attach_url(self):
 		"""Attach URLs must not be read from disk without File permission."""
 		file_name = self._make_private_xml_file()
@@ -242,11 +281,11 @@ class TestEInvoiceViewer(IntegrationTestCase):
 			return_value=[],
 		):
 			with patch(
-				"eu_einvoice.european_e_invoice.viewer.get_xml_bytes",
-			) as mock_get_xml:
+				"eu_einvoice.european_e_invoice.viewer.xml_bytes_from_file_doc",
+			) as mock_xml_bytes:
 				with self.assertRaises(frappe.PermissionError):
 					_xml_from_document(doc)
-				mock_get_xml.assert_not_called()
+				mock_xml_bytes.assert_not_called()
 
 	def test_xml_from_document_reads_via_file_permission(self):
 		"""Readable Attach URLs are resolved through **File** before reading."""
