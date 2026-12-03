@@ -217,8 +217,10 @@ eu_einvoice.validation_nav.enhance_field = function (frm, fieldname) {
 
 	const text = frm.doc[fieldname] || "";
 	const docname = frm.docname || "";
+	// Include modified so a save that only changes link targets (Customer/Company/Address)
+	// re-renders hrefs even when validation text is unchanged.
 	const cache_key = "_einvoice_nav_" + fieldname;
-	const cache_val = docname + "\n" + text;
+	const cache_val = docname + "\n" + (frm.doc.modified || "") + "\n" + text;
 	if (frm[cache_key] === cache_val && field.$wrapper.find(".einvoice-validation-nav").length) {
 		return;
 	}

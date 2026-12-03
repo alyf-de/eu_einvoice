@@ -59,7 +59,8 @@ _BT_HINTS: dict[str, tuple[FieldHint, ...]] = {
 	),
 	"BT-10": (FieldHint("Sales Invoice", "Buyer Reference", "buyer_reference"),),
 	"BT-13": (FieldHint("Sales Invoice", "Customer's Purchase Order", "po_no"),),
-	"BT-14": (FieldHint("Sales Invoice", "Customer's Purchase Order Date", "po_date"),),
+	# Sales order reference comes from item.sales_order (SellerOrderReferencedDocument).
+	"BT-14": (FieldHint("Sales Invoice", "Items", "items"),),
 	"BT-20": (FieldHint("Sales Invoice", "Payment Schedule", "payment_schedule"),),
 	"BT-22": (FieldHint("Sales Invoice", "Terms and Conditions Details", "terms"),),
 	# Seller (Company)
@@ -81,6 +82,7 @@ _BT_HINTS: dict[str, tuple[FieldHint, ...]] = {
 		FieldHint("Company", "Tax ID", "tax_id", link_field="company"),
 		FieldHint("Sales Invoice", "Company Tax ID", "company_tax_id"),
 	),
+	# BT-34 scheme is required by BR-62; Email is an electronic-address fallback.
 	"BT-34": (
 		FieldHint(
 			"Company",
@@ -88,21 +90,28 @@ _BT_HINTS: dict[str, tuple[FieldHint, ...]] = {
 			"electronic_address",
 			link_field="company",
 		),
-		FieldHint("Company", "Email", "email", link_field="company"),
-	),
-	"BT-35": (
 		FieldHint(
 			"Company",
 			"Electronic Address Scheme",
 			"electronic_address_scheme",
 			link_field="company",
 		),
+		FieldHint("Company", "Email", "email", link_field="company"),
 	),
-	"BT-36": (
+	"BT-35": (
 		FieldHint(
 			"Address",
 			"Address Line 1",
 			"address_line1",
+			note="Company Address",
+			link_field="company_address",
+		),
+	),
+	"BT-36": (
+		FieldHint(
+			"Address",
+			"Address Line 2",
+			"address_line2",
 			note="Company Address",
 			link_field="company_address",
 		),
@@ -139,6 +148,7 @@ _BT_HINTS: dict[str, tuple[FieldHint, ...]] = {
 		),
 		FieldHint("Company", "Phone No", "phone_no", link_field="company"),
 	),
+	# Contact email only; Company Email is a BT-34 electronic-address fallback, not BT-43.
 	"BT-43": (
 		FieldHint(
 			"Contact",
@@ -147,7 +157,6 @@ _BT_HINTS: dict[str, tuple[FieldHint, ...]] = {
 			note="Company Contact Person",
 			link_field="company_contact_person",
 		),
-		FieldHint("Company", "Email", "email", link_field="company"),
 	),
 	# Buyer (Customer)
 	"BT-44": (FieldHint("Sales Invoice", "Customer Name", "customer_name"),),
@@ -156,11 +165,18 @@ _BT_HINTS: dict[str, tuple[FieldHint, ...]] = {
 		FieldHint("Sales Invoice", "Tax Id", "tax_id"),
 		FieldHint("Customer", "Tax ID", "tax_id", link_field="customer"),
 	),
+	# BT-49 scheme is required by BR-63; Contact Email / Address Email are fallbacks.
 	"BT-49": (
 		FieldHint(
 			"Customer",
 			"Electronic Address",
 			"electronic_address",
+			link_field="customer",
+		),
+		FieldHint(
+			"Customer",
+			"Electronic Address Scheme",
+			"electronic_address_scheme",
 			link_field="customer",
 		),
 		FieldHint("Sales Invoice", "Contact Email", "contact_email"),
@@ -174,17 +190,18 @@ _BT_HINTS: dict[str, tuple[FieldHint, ...]] = {
 	),
 	"BT-50": (
 		FieldHint(
-			"Customer",
-			"Electronic Address Scheme",
-			"electronic_address_scheme",
-			link_field="customer",
+			"Address",
+			"Address Line 1",
+			"address_line1",
+			note="Customer Address",
+			link_field="customer_address",
 		),
 	),
 	"BT-51": (
 		FieldHint(
 			"Address",
-			"Address Line 1",
-			"address_line1",
+			"Address Line 2",
+			"address_line2",
 			note="Customer Address",
 			link_field="customer_address",
 		),

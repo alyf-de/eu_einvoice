@@ -58,6 +58,40 @@ class TestBusinessTermHints(unittest.TestCase):
 		self.assertEqual(hints[0].fieldname, "buyer_reference")
 		self.assertIsNone(hints[0].link_field)
 
+	def test_bt_14_maps_to_items_sales_order(self):
+		hints = get_hints_for_code("BT-14")
+		self.assertEqual(hints[0].doctype, "Sales Invoice")
+		self.assertEqual(hints[0].fieldname, "items")
+
+	def test_seller_address_lines_and_electronic_scheme(self):
+		bt35 = get_hints_for_code("BT-35")
+		self.assertEqual(bt35[0].fieldname, "address_line1")
+		self.assertEqual(bt35[0].link_field, "company_address")
+		bt36 = get_hints_for_code("BT-36")
+		self.assertEqual(bt36[0].fieldname, "address_line2")
+		self.assertEqual(bt36[0].link_field, "company_address")
+		bt34_fields = {h.fieldname for h in get_hints_for_code("BT-34")}
+		self.assertIn("electronic_address", bt34_fields)
+		self.assertIn("electronic_address_scheme", bt34_fields)
+
+	def test_bt_43_is_contact_email_only(self):
+		hints = get_hints_for_code("BT-43")
+		self.assertEqual(len(hints), 1)
+		self.assertEqual(hints[0].doctype, "Contact")
+		self.assertEqual(hints[0].fieldname, "email_id")
+		self.assertEqual(hints[0].link_field, "company_contact_person")
+
+	def test_buyer_address_lines_and_electronic_scheme(self):
+		bt50 = get_hints_for_code("BT-50")
+		self.assertEqual(bt50[0].fieldname, "address_line1")
+		self.assertEqual(bt50[0].link_field, "customer_address")
+		bt51 = get_hints_for_code("BT-51")
+		self.assertEqual(bt51[0].fieldname, "address_line2")
+		self.assertEqual(bt51[0].link_field, "customer_address")
+		bt49_fields = {h.fieldname for h in get_hints_for_code("BT-49")}
+		self.assertIn("electronic_address", bt49_fields)
+		self.assertIn("electronic_address_scheme", bt49_fields)
+
 	def test_enrich_appends_erpnext_hint(self):
 		msg = '[BR-DE-15] Das Element "Buyer reference" (BT-10) muss übermittelt werden.'
 		enriched = enrich_validation_error(msg)
