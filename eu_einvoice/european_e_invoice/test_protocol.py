@@ -364,10 +364,20 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 
 		Regression for barredterra P1: DocType on_update runs before Frappe's ``*``
 		``attach_files_to_document``, so the parent handler must run on ``on_change``.
+
+		Use unique bytes (not the shared CII fixture): develop File storage dedupes by
+		``content_hash`` / ``file_url``, so a leftover orphan with the same URL can be
+		adopted instead of this row and leave ``attached_to_doctype`` unset here.
 		"""
-		file_name = self._make_xml_file()
+		frappe.set_user("Administrator")
+		unique = frappe.generate_hash(length=10)
+		file_name = self._make_file(
+			content=f'<?xml version="1.0"?><OrphanAttach id="{unique}"/>'.encode(),
+			file_name=f"orphan-attach-{unique}.xml",
+		)
 		file_doc = frappe.get_doc("File", file_name)
 		self.assertFalse(file_doc.attached_to_doctype)
+		self.assertEqual(file_doc.owner, frappe.session.user)
 
 		pi = self._make_draft_purchase_invoice()
 		pi.supplier_invoice_file = file_doc.file_url
