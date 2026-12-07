@@ -613,19 +613,17 @@ def _file_doc_by_url(file_url: str):
 	blobs; consider only rows whose URL matches exactly.
 
 	Several **File** rows can share one URL (identical content). The *E Invoice*
-	field accepts any URL, so require read permission on one of them.
+	field accepts any URL, so require read permission on one of them. The list
+	query only checks the attached DocType; the document check is stricter.
 	"""
-	rows = frappe.get_all("File", filters={"file_url": file_url}, fields=["name", "file_url"])
-	file_names = [row.name for row in rows if row.file_url == file_url]
-	if not file_names:
-		return None
-
-	for file_name in file_names:
-		file_doc = frappe.get_doc("File", file_name)
+	rows = frappe.get_list("File", filters={"file_url": file_url}, fields=["name", "file_url"])
+	for row in rows:
+		if row.file_url != file_url:
+			continue
+		file_doc = frappe.get_doc("File", row.name)
 		if file_doc.has_permission("read"):
 			return file_doc
-
-	frappe.throw(_("No permission to access this file."), frappe.PermissionError)
+	return None
 
 
 def xml_bytes_from_file_doc(file_doc) -> bytes:
