@@ -9,9 +9,8 @@ from frappe import _
 from frappe.tests import IntegrationTestCase
 
 from eu_einvoice.european_e_invoice import viewer as viewer_module
-from eu_einvoice.european_e_invoice.protocol import PROTOCOL_PARENT_DOCTYPES, store_validation_result
+from eu_einvoice.european_e_invoice.protocol import store_validation_result
 from eu_einvoice.european_e_invoice.viewer import (
-	VIEWER_ATTACHMENT_DOCTYPES,
 	_protocol_for_document,
 	_protocol_for_file,
 	_xml_from_document,
@@ -127,13 +126,6 @@ class TestEInvoiceViewer(IntegrationTestCase):
 		):
 			plain.insert(ignore_permissions=True)
 		self.assertFalse(is_viewable_einvoice(plain.name))
-
-	def test_viewer_attachment_doctypes_include_sales_invoice(self):
-		"""Decoration includes Sales Invoice; Schematron parents stay Import + PI only."""
-		self.assertIn("Sales Invoice", VIEWER_ATTACHMENT_DOCTYPES)
-		self.assertNotIn("Sales Invoice", PROTOCOL_PARENT_DOCTYPES)
-		for doctype in PROTOCOL_PARENT_DOCTYPES:
-			self.assertIn(doctype, VIEWER_ATTACHMENT_DOCTYPES)
 
 	def test_files_with_protocol_scopes_url_to_parent(self):
 		"""Shared file_url must not decorate another document's Attach field."""

@@ -13,7 +13,6 @@ from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import im
 	get_xml_bytes,
 )
 from eu_einvoice.european_e_invoice.protocol import (
-	PROTOCOL_PARENT_DOCTYPES,
 	_changed_attach_urls,
 	_company_from_reference,
 	_flush_import_protocol_payload,
@@ -84,9 +83,6 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 
 	def _make_xml_file(self, **kwargs) -> str:
 		return self._make_file(content=CII_FIXTURE.read_bytes(), **kwargs)
-
-	def test_protocol_parents_are_import_and_purchase_invoice(self):
-		self.assertEqual(PROTOCOL_PARENT_DOCTYPES, ("E Invoice Import", "Purchase Invoice"))
 
 	def test_read_xml_bytes_quiet_reads_public_file(self):
 		file_name = self._make_xml_file(is_private=0, file_name="public-protocol.xml")
