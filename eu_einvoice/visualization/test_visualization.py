@@ -7,7 +7,7 @@ from pathlib import Path
 from frappe.tests import UnitTestCase
 from saxonche import PySaxonProcessor
 
-from eu_einvoice.saxon import UnsafeXMLError
+from eu_einvoice.saxon import MAX_XML_LENGTH, UnsafeXMLError, XMLTooLargeError
 from eu_einvoice.visualization import (
 	EInvoiceFormat,
 	detect_einvoice_format,
@@ -131,6 +131,13 @@ class TestVisualization(UnitTestCase):
 		poisoned = _cii_with_xxe_note("http://127.0.0.1:9/should-not-connect")
 		with self.assertRaises(UnsafeXMLError):
 			render_einvoice_html(poisoned, lang="en")
+
+	def test_oversized_xml_is_rejected_before_saxon(self):
+		xml = (FIXTURES / "included-notes-bg-1-uncefact.xml").read_text()
+		comment = "<!-- padding -->"
+		oversized = xml + comment * (MAX_XML_LENGTH // len(comment) + 1)
+		with self.assertRaises(XMLTooLargeError):
+			render_einvoice_html(oversized, lang="en")
 
 	def test_render_decodes_iso_8859_1_bytes(self):
 		"""Regression: raw File bytes may be ISO-8859-1; UTF-8 decode must not run first."""

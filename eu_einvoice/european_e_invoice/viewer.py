@@ -11,7 +11,7 @@ from frappe.utils import parse_json
 from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import xml_bytes_from_file_doc
 from eu_einvoice.european_e_invoice.einvoice import get_einvoice, get_generator_class
 from eu_einvoice.european_e_invoice.protocol import attachment_candidate_kind
-from eu_einvoice.saxon import UnsafeXMLError
+from eu_einvoice.saxon import UnsafeXMLError, XMLTooLargeError
 from eu_einvoice.visualization import detect_einvoice_format, render_einvoice_html
 
 # Bound IN-filter size for File / Protocol lookups (DoS via huge identifier lists).
@@ -142,6 +142,8 @@ def _safe_render(xml_bytes: bytes, lang: str | None) -> str:
 		return render_einvoice_html(xml_bytes, lang=_viewer_lang(lang))
 	except UnsafeXMLError:
 		frappe.throw(_("XML with a DOCTYPE declaration cannot be visualized."))
+	except XMLTooLargeError:
+		frappe.throw(_("This e-invoice is too large to be visualized."))
 	except ValueError:
 		frappe.throw(_("Unsupported e-invoice format for visualization."))
 	except Exception:

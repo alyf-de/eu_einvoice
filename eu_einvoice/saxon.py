@@ -23,6 +23,10 @@ DISALLOW_DOCTYPE = (
 	"http://saxon.sf.net/feature/parserFeature?uri=http%3A//apache.org/xml/features/disallow-doctype-decl"
 )
 
+# Larger input is rejected: transforms run one at a time, and their cost grows faster
+# than the input. Invoices with embedded documents stay well below this.
+MAX_XML_LENGTH = 10 * 1024 * 1024
+
 _lock = threading.RLock()
 _processor = None
 _xslt30_processor = None
@@ -34,6 +38,10 @@ _executables: dict = {}
 
 class UnsafeXMLError(Exception):
 	"""XML contains a DOCTYPE / DTD that must not be processed."""
+
+
+class XMLTooLargeError(Exception):
+	"""XML is longer than ``MAX_XML_LENGTH`` characters."""
 
 
 def _reset_lock_in_child():
@@ -75,6 +83,9 @@ def transform_to_string(
 	so a previous visualization ``set_cwd`` cannot leak into Schematron.
 	"""
 	global _xslt30_processor, _xslt_cwd
+
+	if len(xml_text) > MAX_XML_LENGTH:
+		raise XMLTooLargeError(f"XML is longer than {MAX_XML_LENGTH} characters")
 
 	stylesheet_file = str(Path(stylesheet_file).resolve())
 	# Always an absolute directory - never leave the previous call's cwd in place.
