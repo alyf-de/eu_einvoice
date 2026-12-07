@@ -27,8 +27,11 @@ develop_version = "17.x.x-develop"
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/eu_einvoice/css/eu_einvoice.css"
+app_include_css = "/assets/eu_einvoice/css/eu_einvoice.css"
 app_include_js = ["/assets/eu_einvoice/js/utils.js", "/assets/eu_einvoice/js/queries.js"]
+
+# Desk boot: DocTypes whose forms show the e-invoice viewer icon on attachments
+extend_bootinfo = "eu_einvoice.boot.boot_session"
 
 # include js, css files in header of web template
 # web_include_css = "/assets/eu_einvoice/css/eu_einvoice.css"
