@@ -121,7 +121,7 @@ eu_einvoice.viewer = {
 		const $btn = $(`<span class="eu-einvoice-view-btn" role="button" tabindex="0" title="${__(
 			"View e-Invoice"
 		)}" aria-label="${__("View e-Invoice")}">
-			${frappe.utils.icon("file", "sm")}
+			${frappe.utils.icon("eye", "sm")}
 		</span>`);
 		const open = (event) => {
 			event.preventDefault();
