@@ -17,8 +17,7 @@ Use **View e-Invoice** in the menu of a **Sales Invoice** to see the e-invoice t
 
 On **Sales Invoice**, **E Invoice Import** and **Purchase Invoice**, XML and PDF files show a small eye icon. The icon is shown for attachments in the sidebar and for _Attach_ / _Attach Image_ fields. Click the icon to open the viewer for that file.
 
-- A click on an XML file name in the sidebar opens the viewer only when the file is a CII or UBL invoice. Other XML files keep the message "Preview not available for this file type."
-- A click on a PDF file name keeps the PDF preview of the framework. Use the icon to see the e-invoice in a ZUGFeRD / Factur-X PDF.
+A click on the file name does what the framework does for any file: a PDF opens in the PDF preview, an XML file has no preview. Use the icon to see the e-invoice.
 
 ## Supported formats
 

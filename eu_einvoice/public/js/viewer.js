@@ -79,41 +79,8 @@ eu_einvoice.viewer = {
 		if (!eu_einvoice.viewer._should_decorate(frm)) {
 			return;
 		}
-		eu_einvoice.viewer._patch_sidebar_xml_preview(frm);
 		eu_einvoice.viewer._decorate_sidebar_attachments(frm);
 		eu_einvoice.viewer._decorate_attach_fields(frm);
-	},
-
-	/**
-	 * Frappe's sidebar preview only supports image/PDF/CSV. For XML, detect first
-	 * (reuse server ``detect_einvoice_format``); open our viewer only for CII/UBL.
-	 * Other XML keeps Frappe's "Preview not available…" message.
-	 * PDF stays with Frappe; the viewer icon still opens KoSIT for ZUGFeRD.
-	 */
-	_patch_sidebar_xml_preview: function (frm) {
-		const attachments = frm.attachments;
-		if (!attachments || attachments._eu_einvoice_xml_preview_patched) {
-			return;
-		}
-		attachments._eu_einvoice_xml_preview_patched = true;
-		const original = attachments.show_attachment_preview.bind(attachments);
-		attachments.show_attachment_preview = function (attachment, file_url) {
-			const name = (attachment?.file_name || file_url || "").toLowerCase().split("?")[0];
-			if (!name.endsWith(".xml") || !attachment?.name) {
-				return original(attachment, file_url);
-			}
-			frappe.call({
-				method: "eu_einvoice.european_e_invoice.viewer.is_viewable_einvoice",
-				args: { file_name: attachment.name },
-				callback: (r) => {
-					if (r.message) {
-						eu_einvoice.viewer.open({ file_name: attachment.name });
-					} else {
-						original(attachment, file_url);
-					}
-				},
-			});
-		};
 	},
 
 	_eye_button: function (file_name) {
