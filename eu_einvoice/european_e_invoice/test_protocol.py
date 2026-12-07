@@ -417,6 +417,24 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 			maybe_validate_protocol_on_parent_attach(parent)
 			enqueue.assert_not_called()
 
+	def test_parent_attach_hook_skips_while_parent_is_deleted(self):
+		"""delete_doc runs on_change without a before-save copy, so every Attach looks changed."""
+		unique = frappe.generate_hash(length=10)
+		file_name = self._make_file(
+			content=CII_FIXTURE.read_bytes() + f"<!-- {unique} -->".encode(),
+			file_name=f"in-delete-{unique}.xml",
+			attached_to_doctype="Purchase Invoice",
+			attached_to_name="PINV-IN-DELETE",
+		)
+		parent = frappe.new_doc("Purchase Invoice")
+		parent.name = "PINV-IN-DELETE"
+		parent.supplier_invoice_file = frappe.db.get_value("File", file_name, "file_url")
+		parent.flags.in_delete = True
+
+		with patch("eu_einvoice.european_e_invoice.protocol.frappe.enqueue") as enqueue:
+			maybe_validate_protocol_on_parent_attach(parent)
+			enqueue.assert_not_called()
+
 	def test_unrelated_doctype_parent_hook_is_noop(self):
 		"""Regression: no \"*\" hook - Error Log / ToDo must not touch protocol."""
 		todo = frappe.new_doc("ToDo")

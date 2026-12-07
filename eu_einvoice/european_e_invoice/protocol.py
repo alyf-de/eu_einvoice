@@ -100,6 +100,10 @@ def _maybe_validate_protocol_on_parent_attach(doc):
 	if doc.doctype not in PROTOCOL_PARENT_DOCTYPES:
 		return
 
+	# delete_doc also runs on_change; the attached Files are about to be deleted.
+	if doc.flags.in_delete:
+		return
+
 	# Company can change without a new attach; keep User Permission scoping in sync.
 	_sync_protocol_company(doc)
 
