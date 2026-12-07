@@ -6,12 +6,14 @@ from erpnext.accounts.doctype.sales_invoice.test_sales_invoice import create_sal
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days
 
+from eu_einvoice.business_term_hints import ERROR_BLOCK_SEPARATOR, render_validation_html
 from eu_einvoice.european_e_invoice.custom.sales_invoice import SalesInvoiceGenerator
 from eu_einvoice.european_e_invoice.einvoice import (
 	attach_xml_to_pdf,
 	get_einvoice,
 	get_generator_class,
 	validate_doc,
+	validate_einvoice,
 )
 from eu_einvoice.utils import EInvoiceProfile
 
@@ -102,6 +104,70 @@ class TestValidateDoc(IntegrationTestCase):
 				self.assertEqual(doc.einvoice_is_correct, 0)
 				self.assertEqual(doc.validation_errors, "")
 				self.assertEqual(doc.validation_warnings, "")
+
+
+class TestBusinessTermHintEnrichment(IntegrationTestCase):
+	def test_validate_einvoice_stores_field_hints(self):
+		invoice = create_sales_invoice(do_not_save=True)
+		invoice.einvoice_profile = EInvoiceProfile.EN16931.value
+		invoice.insert()
+
+		fake_errors = [
+			'[BR-DE-15] Das Element "Buyer reference" (BT-10) muss übermittelt werden.',
+			"[BR-CO-26] Seller identifier (BT-29) or Seller VAT (BT-31) is required.",
+		]
+		with (
+			patch(
+				"eu_einvoice.european_e_invoice.einvoice.get_einvoice",
+				return_value=b"<Invoice/>",
+			),
+			patch(
+				"eu_einvoice.european_e_invoice.einvoice.get_validation_errors",
+				return_value=(fake_errors, []),
+			),
+		):
+			validate_einvoice(invoice)
+
+		self.assertEqual(invoice.einvoice_is_correct, 0)
+		self.assertIn("BT-10 ->", invoice.validation_errors)
+		self.assertIn("buyer_reference", invoice.validation_errors)
+		self.assertIn("BT-29 ->", invoice.validation_errors)
+		self.assertIn("supplier_numbers", invoice.validation_errors)
+		self.assertIn(ERROR_BLOCK_SEPARATOR, invoice.validation_errors)
+
+	def test_render_validation_html_resolves_customer_link(self):
+		from frappe.utils import get_absolute_url
+
+		invoice = create_sales_invoice(do_not_save=True)
+		invoice.einvoice_profile = EInvoiceProfile.EN16931.value
+		invoice.insert()
+
+		html = render_validation_html(
+			"[BR-CO-26] Seller identifier (BT-29) is required.",
+			source_doctype=invoice.doctype,
+			source_name=invoice.name,
+		)
+		self.assertIn(
+			f"{get_absolute_url('Customer', invoice.customer)}?einvoice_hint=1#supplier_numbers",
+			html,
+		)
+
+	def test_render_validation_html_same_document_field(self):
+		from frappe.utils import get_absolute_url
+
+		invoice = create_sales_invoice(do_not_save=True)
+		invoice.einvoice_profile = EInvoiceProfile.EN16931.value
+		invoice.insert()
+
+		html = render_validation_html(
+			"[BR-10]-An Invoice shall contain the Buyer postal address (BG-8).",
+			source_doctype=invoice.doctype,
+			source_name=invoice.name,
+		)
+		self.assertIn(
+			f"{get_absolute_url(invoice.doctype, invoice.name)}?einvoice_hint=1#customer_address",
+			html,
+		)
 
 
 class TestSkontoTerms(IntegrationTestCase):
