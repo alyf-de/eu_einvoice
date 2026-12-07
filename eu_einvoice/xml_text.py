@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from lxml.etree import XMLParser, fromstring
 
-# Same hardening as Import / format detection: no DTD / entity / network resolution.
-_SAFE_XML_PARSER = XMLParser(
+# Untrusted invoice XML: no DTD / entity / network resolution (XXE / SSRF).
+SAFE_XML_PARSER = XMLParser(
 	resolve_entities=False,
 	load_dtd=False,
 	dtd_validation=False,
@@ -26,7 +26,7 @@ def decode_xml_bytes(xml_bytes: bytes) -> str:
 
 	encoding = "utf-8"
 	try:
-		root = fromstring(xml_bytes, parser=_SAFE_XML_PARSER)
+		root = fromstring(xml_bytes, parser=SAFE_XML_PARSER)
 		declared = root.getroottree().docinfo.encoding
 		if declared:
 			encoding = declared

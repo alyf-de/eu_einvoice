@@ -8,7 +8,7 @@ from pathlib import Path
 import frappe
 from frappe import _
 from frappe.utils import now_datetime
-from lxml.etree import XMLParser, fromstring
+from lxml.etree import fromstring
 
 from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import (
 	_file_content_as_bytes,
@@ -22,15 +22,7 @@ from eu_einvoice.schematron import (
 )
 from eu_einvoice.utils import EInvoiceProfile, get_profile
 from eu_einvoice.visualization import EInvoiceFormat, detect_einvoice_format
-from eu_einvoice.xml_text import decode_xml_bytes
-
-# Untrusted invoice XML: never resolve DTDs / entities when reading profile labels.
-_SAFE_XML_PARSER = XMLParser(
-	resolve_entities=False,
-	load_dtd=False,
-	dtd_validation=False,
-	no_network=True,
-)
+from eu_einvoice.xml_text import SAFE_XML_PARSER, decode_xml_bytes
 
 # Parents that receive attach-time protocol validation (hard-coded; no settings table).
 PROTOCOL_PARENT_DOCTYPES = ("E Invoice Import", "Purchase Invoice")
@@ -626,7 +618,7 @@ def _read_xml_bytes_quiet(file_doc) -> bytes | None:
 def _cheap_profile(xml_bytes: bytes, einvoice_format: EInvoiceFormat) -> str | None:
 	"""Read profile / guideline without Schematron."""
 	try:
-		root = fromstring(xml_bytes, parser=_SAFE_XML_PARSER)
+		root = fromstring(xml_bytes, parser=SAFE_XML_PARSER)
 	except Exception:
 		return None
 

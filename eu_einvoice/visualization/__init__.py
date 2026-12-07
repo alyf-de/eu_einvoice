@@ -5,10 +5,10 @@ from __future__ import annotations
 from enum import StrEnum
 from pathlib import Path
 
-from lxml.etree import QName, XMLParser, fromstring
+from lxml.etree import QName, fromstring
 
 from eu_einvoice.saxon import transform_to_string
-from eu_einvoice.xml_text import decode_xml_bytes
+from eu_einvoice.xml_text import SAFE_XML_PARSER, decode_xml_bytes
 
 VISUALIZATION_DIR = Path(__file__).parent
 VISUALIZATION_VERSION = "v2026-10-13"
@@ -16,14 +16,6 @@ VISUALIZATION_VERSION = "v2026-10-13"
 UBL_NAMESPACE_PREFIX = "urn:oasis:names:specification:ubl:schema:xsd:"
 CII_ROOT = "CrossIndustryInvoice"
 CII_NS = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
-
-# Format detection must not resolve external entities (XXE / SSRF).
-_SAFE_XML_PARSER = XMLParser(
-	resolve_entities=False,
-	no_network=True,
-	dtd_validation=False,
-	load_dtd=False,
-)
 
 # Desk iframe loads this HTML with scripts enabled but without same-origin.
 # XSLT output is already escaped; security relies on sandbox + CSP (no regex HTML rewrite).
@@ -58,7 +50,7 @@ def detect_einvoice_format(xml_string: str | bytes) -> EInvoiceFormat | None:
 	"""Return CII / UBL format from the XML root, or None if unsupported / not parseable."""
 	try:
 		payload = xml_string if isinstance(xml_string, bytes) else xml_string.encode("utf-8")
-		root = fromstring(payload, parser=_SAFE_XML_PARSER)
+		root = fromstring(payload, parser=SAFE_XML_PARSER)
 	except Exception:
 		return None
 
