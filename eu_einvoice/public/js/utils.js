@@ -42,9 +42,7 @@ eu_einvoice.viewer = {
 				if (!r.message) {
 					return;
 				}
-				const payload =
-					typeof r.message === "string" ? { html: r.message, protocol: null } : r.message;
-				eu_einvoice.viewer._show_dialog(payload.html, payload.protocol);
+				eu_einvoice.viewer._show_dialog(r.message.html, r.message.protocol);
 			},
 		});
 	},
@@ -84,12 +82,7 @@ eu_einvoice.viewer = {
 	 * Includes Sales Invoice; protocol validation parents are a subset.
 	 */
 	_viewer_attachment_doctypes: function () {
-		const from_boot = frappe.boot?.eu_einvoice?.viewer_attachment_doctypes;
-		if (from_boot?.length) {
-			return from_boot;
-		}
-		// Fallback before soft reload after upgrade.
-		return frappe.boot?.eu_einvoice?.protocol_parent_doctypes || [];
+		return frappe.boot?.eu_einvoice?.viewer_attachment_doctypes || [];
 	},
 
 	_should_decorate: function (frm) {
