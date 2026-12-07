@@ -141,11 +141,22 @@ def _sync_protocol_company(doc):
 
 def _flush_import_protocol_payload(doc):
 	"""Persist deferred import validation onto the File attached in this save."""
-	payload = getattr(doc.flags, "einvoice_protocol_payload", None)
+	payload = doc.flags.einvoice_protocol_payload
 	if not payload:
 		return
-	store_validation_from_import(doc, payload["xml_bytes"], payload["errors"], payload["warnings"])
 	doc.flags.einvoice_protocol_payload = None
+
+	if payload.get("failed"):
+		file_row = _find_attached_file_row(
+			doc.einvoice,
+			attached_to_doctype=doc.doctype,
+			attached_to_name=doc.name,
+			attached_to_field="einvoice",
+		)
+		_record_protocol_job_error(file_row.name)
+		return
+
+	store_validation_from_import(doc, payload["xml_bytes"], payload["errors"], payload["warnings"])
 
 
 def _changed_attach_urls(doc) -> list[str]:
@@ -511,7 +522,7 @@ def _protocol_matches_file_content(protocol, file_doc) -> bool:
 
 
 def _record_protocol_job_error(file_name: str):
-	"""Persist *Result* "Error" so Accounts see the failed job and can retry.
+	"""Persist *Result* "Error" so Accounts see the failed validation and can retry.
 
 	The exception text stays in the Error Log: it can hold server paths.
 	"""
@@ -521,10 +532,6 @@ def _record_protocol_job_error(file_name: str):
 			return
 		if file_doc.attached_to_doctype not in PROTOCOL_PARENT_DOCTYPES:
 			return
-		# Import *E Invoice* results come from before_save; do not invent a row here.
-		if file_doc.attached_to_doctype == "E Invoice Import" and _is_import_einvoice_file(file_doc):
-			return
-
 		reason = _("Validation job failed. See Error Log for details.")
 		protocol = _find_protocol_for_file(file_name)
 		if not protocol:

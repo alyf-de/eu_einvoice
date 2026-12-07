@@ -808,6 +808,29 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		self.assertIn("xr-err", protocol.validation_errors)
 		self.assertIn("en-err", protocol.validation_errors)
 
+	def test_import_schematron_failure_records_error_protocol(self):
+		file_name = self._make_xml_file()
+		file_doc = frappe.get_doc("File", file_name)
+		import_doc = frappe.get_doc({"doctype": "E Invoice Import"}).insert(ignore_permissions=True)
+		self.addCleanup(lambda: frappe.delete_doc("E Invoice Import", import_doc.name, force=True))
+		self._attach_file_to_import(file_name, import_doc.name)
+		import_doc.einvoice = file_doc.file_url
+		import_doc.profile = EInvoiceProfile.EN16931.value
+
+		with patch(
+			"eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import.get_validation_errors",
+			side_effect=RuntimeError("saxon blew up"),
+		):
+			EInvoiceImport._validate_schematron(import_doc, CII_FIXTURE.read_bytes())
+		_flush_import_protocol_payload(import_doc)
+
+		protocol = frappe.get_doc(
+			"E Invoice Protocol", frappe.db.get_value("E Invoice Protocol", {"file": file_name}, "name")
+		)
+		self.assertEqual(protocol.result, "Error")
+		self.assertEqual(protocol.reference_name, import_doc.name)
+		self.assertNotIn("saxon blew up", protocol.validation_errors)
+
 	def test_sync_protocol_company_when_parent_company_changes(self):
 		companies = frappe.get_all("Company", pluck="name", limit=2)
 		self.assertGreaterEqual(len(companies), 1)

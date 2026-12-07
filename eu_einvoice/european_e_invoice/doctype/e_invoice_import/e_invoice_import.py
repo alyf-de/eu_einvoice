@@ -243,6 +243,8 @@ class EInvoiceImport(Document):
 				alert=True,
 				indicator="orange",
 			)
+			# The protocol records the failure instead of staying empty or stale.
+			self.flags.einvoice_protocol_payload = {"failed": True}
 			return
 
 		if any(validation_errors):
