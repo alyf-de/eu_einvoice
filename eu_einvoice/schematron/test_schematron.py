@@ -4,6 +4,7 @@ import sys
 from unittest import TestCase
 
 from frappe.tests import UnitTestCase
+from saxonche import PySaxonApiError
 
 from eu_einvoice import saxon as saxon_runtime
 from eu_einvoice.saxon import UnsafeXMLError
@@ -61,6 +62,17 @@ class TestSchematron(TestCase):
 		# One compiled stylesheet per parameter set, none of an outdated file
 		stylesheets = [(path, params) for path, _mtime, _cwd, params in saxon_runtime._executables]
 		self.assertEqual(len(stylesheets), len(set(stylesheets)))
+
+	def test_malformed_xml_keeps_the_compiled_stylesheets(self):
+		get_validation_errors(XML, EInvoiceProfile.EN16931)
+		xslt_processor = saxon_runtime._xslt30_processor
+		compiled = dict(saxon_runtime._executables)
+
+		with self.assertRaises(PySaxonApiError):
+			get_validation_errors("<invoice>not closed", EInvoiceProfile.EN16931)
+
+		self.assertIs(saxon_runtime._xslt30_processor, xslt_processor)
+		self.assertEqual(saxon_runtime._executables, compiled)
 
 	def test_concurrent_validation(self):
 		# Runs in a fresh process: the crash only happens when Saxon is first used from

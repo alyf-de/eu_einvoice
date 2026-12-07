@@ -85,9 +85,16 @@ def transform_to_string(
 			_xslt30_processor.set_cwd(cwd_value)
 			_xslt_cwd = cwd_value
 
-		key = (stylesheet_file, os.stat(stylesheet_file).st_mtime_ns, cwd_value, params_tuple)
 		try:
 			input_node = proc.parse_xml(xml_text=xml_text)
+		except PySaxonApiError as exc:
+			# Bad input is not a problem of the processor: keep the compiled stylesheets.
+			if "DOCTYPE" in str(exc).upper():
+				raise UnsafeXMLError("XML with a DOCTYPE declaration is not allowed") from exc
+			raise
+
+		key = (stylesheet_file, os.stat(stylesheet_file).st_mtime_ns, cwd_value, params_tuple)
+		try:
 			executable = _executables.get(key)
 			if executable is None:
 				# Keep the other parameter sets (e.g. languages) of an unchanged stylesheet
@@ -103,9 +110,7 @@ def transform_to_string(
 			if result is None:
 				raise RuntimeError(f"XSLT transform with {stylesheet_file} returned no result")
 			return result
-		except Exception as exc:
-			if isinstance(exc, PySaxonApiError) and "DOCTYPE" in str(exc).upper():
-				raise UnsafeXMLError("XML with a DOCTYPE declaration is not allowed") from exc
+		except Exception:
 			_executables.pop(key, None)
 			_xslt30_processor = None
 			_xslt_cwd = None
