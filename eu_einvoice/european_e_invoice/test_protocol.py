@@ -12,6 +12,9 @@ from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import im
 	file_content_as_bytes,
 	get_xml_bytes,
 )
+from eu_einvoice.european_e_invoice.doctype.e_invoice_import.test_e_invoice_import import (
+	make_cii_invoice_xml,
+)
 from eu_einvoice.european_e_invoice.protocol import (
 	_changed_attach_urls,
 	_company_from_reference,
@@ -181,6 +184,34 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		self.addCleanup(frappe.set_user, "Administrator")
 		self.assertTrue(frappe.get_list("File", filters={"file_url": file_url}))
 		self.assertEqual(get_xml_bytes(file_url), content)
+
+	def test_colleague_can_save_import_with_file_of_another_user(self):
+		"""The uploader's private File is readable for a colleague through the import."""
+		uploader = self._make_user("Purchase User")
+		colleague = self._make_user("Purchase User")
+		content = make_cii_invoice_xml(frappe.generate_hash(), "Seller GmbH", "Buyer GmbH")
+		self.addCleanup(frappe.set_user, "Administrator")
+
+		frappe.set_user(uploader)
+		file_doc = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": f"{frappe.generate_hash()}.xml",
+				"content": content,
+				"is_private": 1,
+			}
+		).insert()
+		import_doc = frappe.get_doc({"doctype": "E Invoice Import", "einvoice": file_doc.file_url}).insert()
+		self.addCleanup(frappe.delete_doc, "E Invoice Import", import_doc.name, force=True)
+
+		file_doc.reload()
+		self.assertEqual(file_doc.owner, uploader)
+		self.assertEqual(file_doc.attached_to_name, import_doc.name)
+
+		frappe.set_user(colleague)
+		import_doc = frappe.get_doc("E Invoice Import", import_doc.name)
+		self.assertEqual(import_doc.get_xml_bytes(), content)
+		import_doc.save()
 
 	def test_get_xml_bytes_uses_exact_case_file_url(self):
 		"""Case-insensitive DB match must not read a different private invoice blob."""
