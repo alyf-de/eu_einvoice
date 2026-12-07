@@ -138,3 +138,13 @@ body {
 	background-color: var(--control-bg, #f3f3f3);
 	border-radius: 8px;
 }
+
+/*
+ * Billing period (BG-14, BG-26): KoSIT nests a second table in a plain block inside
+ * the outer table. The block lands in the narrow label column, so the dates wrap one
+ * character per line. Let the nested rows take part in the outer table instead.
+ */
+.boxtabelle > div[role="listitem"]:not(.boxzeile),
+.boxtabelle > div[role="listitem"]:not(.boxzeile) > .boxtabelle {
+	display: contents;
+}
