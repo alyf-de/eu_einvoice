@@ -621,7 +621,7 @@ def _file_doc_by_url(file_url: str):
 
 def xml_bytes_from_file_doc(file_doc) -> bytes:
 	"""Extract e-invoice XML from an already-resolved **File** document."""
-	content = _file_content_as_bytes(file_doc)
+	content = file_content_as_bytes(file_doc)
 	suffix = Path(file_doc.file_name or file_doc.file_url or "").suffix.lower()
 
 	if suffix == ".pdf":
@@ -648,7 +648,7 @@ def xml_bytes_from_file_doc(file_doc) -> bytes:
 	return xml_bytes
 
 
-def _file_content_as_bytes(file_doc) -> bytes:
+def file_content_as_bytes(file_doc) -> bytes:
 	"""Return raw **File** bytes without guessing a text encoding.
 
 	``File.get_content()`` defaults to decoding via ``FILE_ENCODING_OPTIONS``

@@ -9,7 +9,7 @@ from frappe.tests import IntegrationTestCase
 
 from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import (
 	EInvoiceImport,
-	_file_content_as_bytes,
+	file_content_as_bytes,
 	get_xml_bytes,
 )
 from eu_einvoice.european_e_invoice.protocol import (
@@ -101,7 +101,7 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		)
 		file_doc = frappe.get_doc("File", file_name)
 		with patch(
-			"eu_einvoice.european_e_invoice.protocol._file_content_as_bytes",
+			"eu_einvoice.european_e_invoice.protocol.file_content_as_bytes",
 			side_effect=FileNotFoundError("missing blob"),
 		):
 			with self.assertRaises(FileNotFoundError):
@@ -113,7 +113,7 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 			attached_to_name="PINV-READ-FAIL",
 		)
 		with patch(
-			"eu_einvoice.european_e_invoice.protocol._file_content_as_bytes",
+			"eu_einvoice.european_e_invoice.protocol.file_content_as_bytes",
 			side_effect=FileNotFoundError("missing blob"),
 		):
 			validate_protocol_for_file(file_name)
@@ -168,7 +168,7 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 				file_doc = frappe.get_doc("File", file_name)
 				# Force a disk read (clear in-memory content left from insert).
 				file_doc.content = None
-				self.assertEqual(_file_content_as_bytes(file_doc), payload)
+				self.assertEqual(file_content_as_bytes(file_doc), payload)
 
 	def test_store_validation_persists_schematron_messages(self):
 		file_name = self._make_xml_file()

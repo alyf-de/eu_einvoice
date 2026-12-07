@@ -6,12 +6,13 @@ import hashlib
 from pathlib import Path
 
 import frappe
+from facturx import get_xml_from_pdf
 from frappe import _
 from frappe.utils import now_datetime
 from lxml.etree import fromstring
 
 from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import (
-	_file_content_as_bytes,
+	file_content_as_bytes,
 )
 from eu_einvoice.saxon import UnsafeXMLError
 from eu_einvoice.schematron import (
@@ -597,11 +598,9 @@ def _read_xml_bytes_quiet(file_doc) -> bytes | None:
 	if suffix not in (".xml", ".pdf"):
 		return None
 
-	content = _file_content_as_bytes(file_doc)
+	content = file_content_as_bytes(file_doc)
 	if suffix == ".xml":
 		return content
-
-	from facturx import get_xml_from_pdf
 
 	try:
 		_xml_filename, xml_bytes = get_xml_from_pdf(content, check_xsd=False)
