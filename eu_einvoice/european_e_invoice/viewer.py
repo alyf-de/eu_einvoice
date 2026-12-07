@@ -9,8 +9,8 @@ from frappe.utils import parse_json
 from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import xml_bytes_from_file_doc
 from eu_einvoice.european_e_invoice.einvoice import get_einvoice
 from eu_einvoice.european_e_invoice.protocol import attachment_candidate_kind
-from eu_einvoice.saxon import UnsafeXMLError, XMLTooLargeError
-from eu_einvoice.visualization import detect_einvoice_format, render_einvoice_html
+from eu_einvoice.saxon import UnsafeXMLError
+from eu_einvoice.visualization import XMLTooLargeError, detect_einvoice_format, render_einvoice_html
 
 # Bound IN-filter size for File / Protocol lookups (DoS via huge identifier lists).
 _MAX_IDENTIFIERS = 200

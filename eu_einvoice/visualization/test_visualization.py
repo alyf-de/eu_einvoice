@@ -7,9 +7,11 @@ from pathlib import Path
 from frappe.tests import UnitTestCase
 from saxonche import PySaxonProcessor
 
-from eu_einvoice.saxon import MAX_XML_LENGTH, UnsafeXMLError, XMLTooLargeError
+from eu_einvoice.saxon import UnsafeXMLError
 from eu_einvoice.visualization import (
+	MAX_XML_LENGTH,
 	EInvoiceFormat,
+	XMLTooLargeError,
 	detect_einvoice_format,
 	render_einvoice_html,
 	transform_xml,
@@ -132,7 +134,7 @@ class TestVisualization(UnitTestCase):
 		with self.assertRaises(UnsafeXMLError):
 			render_einvoice_html(poisoned, lang="en")
 
-	def test_oversized_xml_is_rejected_before_saxon(self):
+	def test_oversized_xml_is_rejected_by_the_viewer(self):
 		xml = (FIXTURES / "included-notes-bg-1-uncefact.xml").read_text()
 		comment = "<!-- padding -->"
 		oversized = xml + comment * (MAX_XML_LENGTH // len(comment) + 1)

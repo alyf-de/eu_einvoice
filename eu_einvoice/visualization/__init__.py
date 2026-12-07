@@ -46,6 +46,15 @@ FORMAT_TO_XR_XSL = {
 }
 
 
+# The viewer rejects larger input: it runs in a web request, and transforms run one at a
+# time. Schematron has no such limit, because invoices can embed large documents.
+MAX_XML_LENGTH = 10 * 1024 * 1024
+
+
+class XMLTooLargeError(Exception):
+	"""XML is longer than ``MAX_XML_LENGTH`` characters."""
+
+
 def detect_einvoice_format(xml_string: str | bytes) -> EInvoiceFormat | None:
 	"""Return CII / UBL format from the XML root, or None if unsupported / not parseable."""
 	try:
@@ -88,6 +97,9 @@ def render_einvoice_html(xml_string: str | bytes, lang: str = "de") -> str:
 
 	if isinstance(xml_string, bytes):
 		xml_string = decode_xml_bytes(xml_string)
+
+	if len(xml_string) > MAX_XML_LENGTH:
+		raise XMLTooLargeError(f"XML is longer than {MAX_XML_LENGTH} characters")
 
 	xr_xml = transform_xml(xml_string, FORMAT_TO_XR_XSL[einvoice_format])
 	# Language is read by functions.xsl via the $lang stylesheet parameter.
