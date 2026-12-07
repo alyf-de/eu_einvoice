@@ -265,7 +265,9 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		self.assertEqual(protocol.error_count, len(errors))
 		self.assertEqual(protocol.warning_count, len(warnings))
 		self.assertEqual(protocol.message_count, len(errors) + len(warnings))
-		self.assertEqual(protocol.result, "Invalid" if errors else "Valid")
+		# The fixture passes the EN 16931 rules.
+		self.assertEqual(errors, [])
+		self.assertEqual(protocol.result, "Valid")
 		self.assertEqual(protocol.validation_errors or "", "\n".join(errors))
 		self.assertEqual(protocol.validation_warnings or "", "\n".join(warnings))
 		self.assertIn("EN16931-CII-validation-preprocessed.xsl", protocol.validator_version or "")
@@ -574,30 +576,33 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		protocol = frappe.get_doc(
 			"E Invoice Protocol", frappe.db.get_value("E Invoice Protocol", {"file": file_name}, "name")
 		)
-		self.assertIn(protocol.result, ("Valid", "Invalid", "Unsupported", "Error"))
+		self.assertEqual(protocol.result, "Valid")
+		self.assertFalse(protocol.company)
+
+		company = frappe.db.get_value("Company", {}, "name")
+		import_doc = frappe.get_doc({"doctype": "E Invoice Import", "company": company}).insert(
+			ignore_permissions=True
+		)
+		self.addCleanup(lambda: frappe.delete_doc("E Invoice Import", import_doc.name, force=True))
 
 		file_doc = frappe.get_doc("File", file_name)
 		file_doc.db_set(
 			{
-				"attached_to_doctype": "Purchase Invoice",
-				"attached_to_name": "PINV-SETTLED",
+				"attached_to_doctype": "E Invoice Import",
+				"attached_to_name": import_doc.name,
 			},
 			update_modified=False,
 		)
 		file_doc.reload()
 
 		with patch("eu_einvoice.european_e_invoice.protocol.frappe.enqueue") as enqueue:
-			with patch(
-				"eu_einvoice.european_e_invoice.protocol._company_from_reference",
-				return_value="_Test Company",
-			):
-				maybe_validate_protocol_on_attach(file_doc)
+			maybe_validate_protocol_on_attach(file_doc)
 			enqueue.assert_not_called()
 
 		protocol.reload()
-		self.assertEqual(protocol.reference_doctype, "Purchase Invoice")
-		self.assertEqual(protocol.reference_name, "PINV-SETTLED")
-		self.assertEqual(protocol.company, "_Test Company")
+		self.assertEqual(protocol.reference_doctype, "E Invoice Import")
+		self.assertEqual(protocol.reference_name, import_doc.name)
+		self.assertEqual(protocol.company, company)
 
 	def test_company_from_reference_reads_company_field(self):
 		self.assertIsNone(_company_from_reference(None, None))
