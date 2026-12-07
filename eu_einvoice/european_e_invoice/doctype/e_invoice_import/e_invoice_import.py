@@ -12,6 +12,7 @@ from erpnext import get_default_company
 from erpnext.edi.doctype.code_list.code_list import get_docnames_for
 from facturx import get_xml_from_pdf
 from frappe import _, _dict
+from frappe.core.doctype.file.utils import find_file_by_url
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from lxml.etree import QName, XMLParser, XMLSyntaxError, fromstring
@@ -587,33 +588,11 @@ def is_ubl_xml(root) -> bool:
 
 def get_xml_bytes(einvoice: str) -> bytes:
 	"""Reads the XML data from the attached XML or PDF file via the **File** content API."""
-	file_doc = _file_doc_by_url(einvoice)
+	# Only a File with exactly this URL that the user may read.
+	file_doc = find_file_by_url(einvoice)
 	if not file_doc:
 		frappe.throw(_("File not found."))
 	return xml_bytes_from_file_doc(file_doc)
-
-
-def _file_doc_by_url(file_url: str):
-	"""Resolve ``file_url`` to a **File** the current user may read.
-
-	MariaDB collations compare ``file_url`` without case, but legacy filesystem
-	storage is case-sensitive. ``Invoice.xml`` and ``invoice.xml`` can be different
-	blobs; consider only rows whose URL matches exactly.
-
-	Several **File** rows can share one URL (identical content). The *E Invoice*
-	field accepts any URL, so require read permission on one of them.
-
-	No ``get_list`` here: with User Permissions, its filters need an existing parent
-	document. The upload of a new import still points to the temporary form name.
-	"""
-	rows = frappe.get_all("File", filters={"file_url": file_url}, fields=["name", "file_url"])
-	for row in rows:
-		if row.file_url != file_url:
-			continue
-		file_doc = frappe.get_doc("File", row.name)
-		if file_doc.has_permission("read"):
-			return file_doc
-	return None
 
 
 def xml_bytes_from_file_doc(file_doc) -> bytes:

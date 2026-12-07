@@ -19,9 +19,9 @@ from pypdf import PdfWriter
 
 from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import (
 	EInvoiceImport,
-	_file_doc_by_url,
 	create_purchase_invoice,
 	get_create_purchase_invoice_action,
+	get_xml_bytes,
 	is_ubl_xml,
 	payee_differs_from_seller,
 )
@@ -416,11 +416,12 @@ class TestEInvoiceImport(IntegrationTestCase):
 
 		self.addCleanup(frappe.set_user, "Administrator")
 		frappe.set_user(user.name)
+		xml_bytes = make_cii_invoice_xml(frappe.generate_hash(), "Seller GmbH", "Buyer GmbH")
 		file_doc = frappe.get_doc(
 			{
 				"doctype": "File",
 				"file_name": f"{frappe.generate_hash()}.xml",
-				"content": make_cii_invoice_xml(frappe.generate_hash(), "Seller GmbH", "Buyer GmbH"),
+				"content": xml_bytes,
 				"is_private": 1,
 				"attached_to_doctype": "E Invoice Import",
 				"attached_to_name": "new-e-invoice-import-abcdefghij",
@@ -428,7 +429,7 @@ class TestEInvoiceImport(IntegrationTestCase):
 			}
 		).insert()
 
-		self.assertEqual(_file_doc_by_url(file_doc.file_url).name, file_doc.name)
+		self.assertEqual(get_xml_bytes(file_doc.file_url), xml_bytes)
 
 	def test_bank_details_cleared_when_file_is_replaced(self):
 		"""A replaced file without payment instructions must not keep the previous bank details."""
