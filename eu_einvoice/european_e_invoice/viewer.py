@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+from io import BytesIO
 from pathlib import Path
 
 import frappe
+from facturx import get_xml_from_pdf
 from frappe import _
 from frappe.utils import parse_json
+from pypdf import PdfReader
 
-from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import xml_bytes_from_file_doc
+from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import (
+	file_content_as_bytes,
+	xml_bytes_from_file_doc,
+)
 from eu_einvoice.european_e_invoice.einvoice import get_einvoice
 from eu_einvoice.saxon import UnsafeXMLError
 from eu_einvoice.visualization import XMLTooLargeError, detect_einvoice_format, render_einvoice_html
@@ -20,6 +26,42 @@ _MAX_IDENTIFIERS = 200
 VIEWER_ATTACHMENT_DOCTYPES = ("Sales Invoice", "E Invoice Import", "Purchase Invoice")
 
 
+def is_einvoice_file(file_doc) -> bool:
+	"""True when the **File** is a CII / UBL XML, or a PDF with such an XML embedded."""
+	suffix = Path(file_doc.file_name or "").suffix.lower()
+	if suffix not in (".xml", ".pdf"):
+		return False
+
+	try:
+		content = file_content_as_bytes(file_doc)
+		if suffix == ".xml":
+			xml_bytes = content
+		elif _has_embedded_files(content):
+			xml_bytes = get_xml_from_pdf(content, check_xsd=False)[1]
+		else:
+			return False
+		return bool(xml_bytes and detect_einvoice_format(xml_bytes))
+	except Exception:
+		# Never block an upload: a file that cannot be read is not an e-invoice.
+		return False
+
+
+def _has_embedded_files(pdf_bytes: bytes) -> bool:
+	"""Most PDFs have no embedded files. Stop there, before facturx logs a warning for each."""
+	catalog = PdfReader(BytesIO(pdf_bytes)).trailer["/Root"]
+	return "/Names" in catalog and "/EmbeddedFiles" in catalog["/Names"]
+
+
+def set_is_einvoice(doc, method=None):
+	"""Decide *Is E-Invoice* (`is_einvoice`) once, when the **File** is created.
+
+	The value is not updated afterwards. Replacing the content of an existing
+	**File** is not supported; upload a new file instead.
+	"""
+	if not doc.is_folder and is_einvoice_file(doc):
+		doc.db_set("is_einvoice", 1, update_modified=False)
+
+
 @frappe.whitelist(methods=["GET", "POST"])
 @frappe.read_only()
 def viewable_files(
@@ -27,7 +69,7 @@ def viewable_files(
 	attached_to_doctype: str | None = None,
 	attached_to_name: str | None = None,
 ) -> list[str]:
-	"""Return the names of readable XML/PDF **File** documents that the viewer can try to open.
+	"""Return the names of readable e-invoice **File** documents (*Is E-Invoice*).
 
 	``identifiers`` may be File names and/or ``file_url`` values.
 	When ``attached_to_doctype`` / ``attached_to_name`` are set, URL lookups are scoped
@@ -43,12 +85,12 @@ def viewable_files(
 	file_names = set(
 		frappe.get_list(
 			"File",
-			filters={"name": ("in", identifiers)},
+			filters={"name": ("in", identifiers), "is_einvoice": 1},
 			pluck="name",
 			limit=len(identifiers),
 		)
 	)
-	url_filters: dict = {"file_url": ("in", identifiers)}
+	url_filters: dict = {"file_url": ("in", identifiers), "is_einvoice": 1}
 	if attached_to_doctype and attached_to_name:
 		url_filters["attached_to_doctype"] = attached_to_doctype
 		url_filters["attached_to_name"] = attached_to_name
@@ -60,38 +102,7 @@ def viewable_files(
 			limit=len(identifiers),
 		)
 	)
-	if not file_names:
-		return []
-
-	file_rows = frappe.get_list(
-		"File",
-		filters={"name": ("in", list(file_names))},
-		fields=["name", "file_name", "file_type"],
-		limit=len(file_names),
-	)
-	return [row.name for row in file_rows if _is_candidate(row.file_name, row.file_type)]
-
-
-def _is_candidate(file_name: str | None, file_type: str | None) -> bool:
-	"""True for XML and PDF files, by file name or by *File Type* (`file_type`)."""
-	suffix = Path(file_name or "").suffix.lower()
-	return suffix in (".xml", ".pdf") or (file_type or "").upper() in ("XML", "PDF")
-
-
-@frappe.whitelist(methods=["GET", "POST"])
-@frappe.read_only()
-def is_viewable_einvoice(file_name: str) -> bool:
-	"""True when the **File** contains CII/UBL that the KoSIT viewer can render.
-
-	Reuses ``detect_einvoice_format`` and the same XML extraction as ``render_from_file``.
-	Used by the sidebar so non-invoice XML keeps Frappe's built-in preview message.
-	"""
-	file_doc = frappe.get_doc("File", file_name)
-	file_doc.check_permission("read")
-	try:
-		return bool(detect_einvoice_format(_xml_from_file_doc(file_doc)))
-	except Exception:
-		return False
+	return sorted(file_names)
 
 
 @frappe.whitelist(methods=["GET", "POST"])

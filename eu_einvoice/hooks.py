@@ -154,10 +154,13 @@ after_install = "eu_einvoice.install.after_install"
 # Hook on document methods and events
 
 doc_events = {
+	"File": {
+		"after_insert": "eu_einvoice.european_e_invoice.viewer.set_is_einvoice",
+	},
 	"Sales Invoice": {
 		"validate": "eu_einvoice.european_e_invoice.einvoice.validate_doc",
 		"on_submit": "eu_einvoice.european_e_invoice.einvoice.attach_xml_on_submit",
-	}
+	},
 }
 
 # E-invoice generator per doctype. Other apps can register their own doctypes here.

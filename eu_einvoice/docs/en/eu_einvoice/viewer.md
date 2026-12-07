@@ -13,11 +13,22 @@ The e-invoice viewer shows an e-invoice as a standardized HTML page.
 
 Use **View e-Invoice** in the menu of a **Sales Invoice** to see the e-invoice that the app generates from the document now. This is the same XML as **Download eInvoice**. To see an e-invoice file that was attached earlier (for example on submit), use the eye icon on that file.
 
-## File icon on attachments
+## Eye icon on attachments
 
-On **Sales Invoice**, **E Invoice Import** and **Purchase Invoice**, XML and PDF files show a small eye icon. The icon is shown for attachments in the sidebar and for _Attach_ / _Attach Image_ fields. Click the icon to open the viewer for that file.
+On **Sales Invoice**, **E Invoice Import** and **Purchase Invoice**, e-invoice files show a small eye icon. The icon is shown for attachments in the sidebar and for _Attach_ / _Attach Image_ fields. Click the icon to open the viewer for that file.
 
 A click on the file name does what the framework does for any file: a PDF opens in the PDF preview, an XML file has no preview. Use the icon to see the e-invoice.
+
+### Which files are e-invoices
+
+The app decides this once, when a **File** is created, and stores the answer in _Is E-Invoice_ (`is_einvoice`) on the **File**:
+
+- an `.xml` file is an e-invoice when it is a CII or UBL invoice
+- a `.pdf` file is an e-invoice when it has such an XML embedded (ZUGFeRD / Factur-X)
+
+The value does not change afterwards. To replace the content of an existing **File** is not supported: upload a new file.
+
+For files that existed before this field, a patch sets the value for the XML and PDF attachments of the three DocTypes above. Older files that are attached to other documents have no value and show no icon when they are attached to an invoice later.
 
 ## Supported formats
 

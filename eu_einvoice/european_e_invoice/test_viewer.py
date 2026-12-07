@@ -1,6 +1,7 @@
 # Copyright (c) 2026, ALYF GmbH and Contributors
 # See license.txt
 
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
@@ -8,15 +9,16 @@ import frappe
 from erpnext.accounts.doctype.sales_invoice.test_sales_invoice import create_sales_invoice
 from frappe import _
 from frappe.tests import IntegrationTestCase
+from pypdf import PdfWriter
 
 from eu_einvoice.european_e_invoice import viewer as viewer_module
 from eu_einvoice.european_e_invoice.viewer import (
 	_xml_from_file_doc,
-	is_viewable_einvoice,
 	render_from_document,
 	render_from_file,
 	viewable_files,
 )
+from eu_einvoice.patches import set_is_einvoice_on_files
 
 EXTRA_TEST_RECORD_DEPENDENCIES = ["Company", "Sales Invoice"]
 
@@ -68,27 +70,58 @@ class TestEInvoiceViewer(IntegrationTestCase):
 		)
 		self.assertEqual(by_url, [file_name])
 
-	def test_viewable_files_skips_other_file_types(self):
-		text_file = frappe.get_doc(
-			{"doctype": "File", "file_name": "notes.txt", "content": b"notes", "is_private": 1}
+	def _make_file(self, file_name: str, content: bytes):
+		return frappe.get_doc(
+			{"doctype": "File", "file_name": file_name, "content": content, "is_private": 1}
 		).insert(ignore_permissions=True)
 
-		self.assertEqual(viewable_files([text_file.name]), [])
+	def _pdf(self, embedded_xml: bytes | None = None) -> bytes:
+		writer = PdfWriter()
+		writer.add_blank_page(width=595, height=842)
+		if embedded_xml:
+			writer.add_attachment("factur-x.xml", embedded_xml)
+		buffer = BytesIO()
+		writer.write(buffer)
+		return buffer.getvalue()
 
-	def test_is_viewable_einvoice_detects_cii_and_rejects_plain_xml(self):
-		cii = self._make_private_xml_file()
-		self.assertTrue(is_viewable_einvoice(cii))
+	def test_is_einvoice_is_decided_when_the_file_is_created(self):
+		cii = CII_FIXTURE.read_bytes()
+		plain_xml = b'<?xml version="1.0"?><root><id>1</id></root>'
+		cases = [
+			("invoice.xml", cii, 1),
+			("invoice.pdf", self._pdf(embedded_xml=cii), 1),
+			("plain.xml", plain_xml, 0),
+			("broken.xml", b"<not closed", 0),
+			("plain.pdf", self._pdf(), 0),
+			("other-embedded.pdf", self._pdf(embedded_xml=plain_xml), 0),
+			("notes.txt", cii, 0),
+		]
+		for file_name, content, expected in cases:
+			with self.subTest(file_name=file_name):
+				file_doc = self._make_file(f"{frappe.generate_hash(length=8)}-{file_name}", content)
+				self.assertEqual(frappe.db.get_value("File", file_doc.name, "is_einvoice"), expected)
 
-		plain = frappe.get_doc(
-			{
-				"doctype": "File",
-				"file_name": "plain.xml",
-				"content": b'<?xml version="1.0"?><root><id>1</id></root>',
-				"is_private": 1,
-			}
-		)
-		plain.insert(ignore_permissions=True)
-		self.assertFalse(is_viewable_einvoice(plain.name))
+	def test_viewable_files_returns_only_einvoices(self):
+		invoice = self._make_file(f"{frappe.generate_hash(length=8)}.xml", CII_FIXTURE.read_bytes())
+		plain_pdf = self._make_file(f"{frappe.generate_hash(length=8)}.pdf", self._pdf())
+
+		self.assertEqual(viewable_files([invoice.name, plain_pdf.name]), [invoice.name])
+
+	def test_patch_sets_is_einvoice_for_existing_files(self):
+		invoice = self._make_file(f"{frappe.generate_hash(length=8)}.xml", CII_FIXTURE.read_bytes())
+		plain_pdf = self._make_file(f"{frappe.generate_hash(length=8)}.pdf", self._pdf())
+		for file_doc in (invoice, plain_pdf):
+			# As before the field existed: attached, but not decided.
+			frappe.db.set_value(
+				"File",
+				file_doc.name,
+				{"attached_to_doctype": "Purchase Invoice", "attached_to_name": "PINV-X", "is_einvoice": 0},
+			)
+
+		set_is_einvoice_on_files.execute()
+
+		self.assertEqual(frappe.db.get_value("File", invoice.name, "is_einvoice"), 1)
+		self.assertEqual(frappe.db.get_value("File", plain_pdf.name, "is_einvoice"), 0)
 
 	def test_viewable_files_scopes_url_to_parent(self):
 		"""Shared file_url must not decorate another document's Attach field."""
