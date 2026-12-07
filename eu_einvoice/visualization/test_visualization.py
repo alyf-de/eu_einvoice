@@ -1,6 +1,7 @@
 # Copyright (c) 2026, ALYF GmbH and Contributors
 # See license.txt
 
+import tempfile
 from pathlib import Path
 
 from frappe.tests import UnitTestCase
@@ -16,7 +17,6 @@ from eu_einvoice.visualization import (
 from eu_einvoice.xml_text import decode_xml_bytes
 
 FIXTURES = Path(__file__).parent / "test_instances"
-HOSTNAME_PATH = Path("/etc/hostname")
 
 
 def _cii_with_xxe_note(entity_uri: str, note_text: str = "&xxe;") -> str:
@@ -93,12 +93,18 @@ class TestVisualization(UnitTestCase):
 		self.assertIn("Lieferung online=ja, Tarif only=5 src='x'", html)
 		self.assertIn("Content-Security-Policy", html)
 
+	def _secret_file_uri(self, secret: str) -> str:
+		"""file:// URI of a temporary file that an XXE entity could read."""
+		directory = tempfile.TemporaryDirectory()
+		self.addCleanup(directory.cleanup)
+		path = Path(directory.name) / "secret.txt"
+		path.write_text(secret)
+		return path.resolve().as_uri()
+
 	def test_xxe_file_entity_rejected_by_saxon(self):
 		"""Regression: DOCTYPE XXE must be rejected via Saxon DISALLOW_DOCTYPE."""
-		self.assertTrue(HOSTNAME_PATH.is_file())
-		secret = HOSTNAME_PATH.read_text().strip()
-		self.assertTrue(secret)
-		poisoned = _cii_with_xxe_note(f"file://{HOSTNAME_PATH}")
+		secret = "xxe-secret-4f1c9a"
+		poisoned = _cii_with_xxe_note(self._secret_file_uri(secret))
 
 		# Without DISALLOW_DOCTYPE, Saxon still expands (documents engine behaviour).
 		with PySaxonProcessor(license=False) as proc:
@@ -109,7 +115,7 @@ class TestVisualization(UnitTestCase):
 			render_einvoice_html(poisoned, lang="en")
 
 	def test_xxe_file_entity_rejected_in_transform(self):
-		poisoned = _cii_with_xxe_note(f"file://{HOSTNAME_PATH}")
+		poisoned = _cii_with_xxe_note(self._secret_file_uri("xxe-secret-4f1c9a"))
 		with self.assertRaises(UnsafeXMLError):
 			transform_xml(poisoned, "cii-xr.xsl")
 
