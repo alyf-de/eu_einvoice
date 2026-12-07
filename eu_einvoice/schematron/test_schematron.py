@@ -58,7 +58,8 @@ class TestSchematron(TestCase):
 		self.assertTrue(first[0])
 		self.assertEqual(first, second)
 		self.assertIs(saxon_runtime._processor, processor)
-		stylesheets = [path for path, _mtime, _cwd, _params in saxon_runtime._executables]
+		# One compiled stylesheet per parameter set, none of an outdated file
+		stylesheets = [(path, params) for path, _mtime, _cwd, params in saxon_runtime._executables]
 		self.assertEqual(len(stylesheets), len(set(stylesheets)))
 
 	def test_concurrent_validation(self):

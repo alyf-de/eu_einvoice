@@ -7,6 +7,7 @@ from pathlib import Path
 from frappe.tests import UnitTestCase
 from saxonche import PySaxonProcessor
 
+from eu_einvoice import saxon as saxon_runtime
 from eu_einvoice.saxon import UnsafeXMLError
 from eu_einvoice.visualization import (
 	MAX_XML_LENGTH,
@@ -69,6 +70,16 @@ class TestVisualization(UnitTestCase):
 		self.assertIn("XRechnung", html)
 		self.assertIn("eu-einvoice-viewer-override", html)
 		self.assertIn("Content-Security-Policy", html)
+
+	def test_language_switch_keeps_the_compiled_stylesheets(self):
+		xml = (FIXTURES / "included-notes-bg-1-uncefact.xml").read_text()
+		for lang in ("en", "de", "en"):
+			self.assertIn(f'lang="{lang}"', render_einvoice_html(xml, lang=lang))
+
+		html_stylesheets = [
+			key for key in saxon_runtime._executables if key[0].endswith("xrechnung-html.xsl")
+		]
+		self.assertEqual(len(html_stylesheets), 2)
 
 	def test_render_ubl_html(self):
 		xml = (FIXTURES / "maxRechnung_ubl.xml").read_text()

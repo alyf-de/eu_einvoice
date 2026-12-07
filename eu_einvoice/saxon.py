@@ -90,7 +90,8 @@ def transform_to_string(
 			input_node = proc.parse_xml(xml_text=xml_text)
 			executable = _executables.get(key)
 			if executable is None:
-				for outdated in [k for k in _executables if k[0] == stylesheet_file]:
+				# Keep the other parameter sets (e.g. languages) of an unchanged stylesheet
+				for outdated in [k for k in _executables if k[0] == stylesheet_file and k[1] != key[1]]:
 					del _executables[outdated]
 				_xslt30_processor.clear_parameters()
 				for name, value in params_tuple:
