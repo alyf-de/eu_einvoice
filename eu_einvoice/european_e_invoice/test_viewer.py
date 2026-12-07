@@ -21,6 +21,8 @@ from eu_einvoice.european_e_invoice.viewer import (
 )
 from eu_einvoice.visualization import EInvoiceFormat
 
+EXTRA_TEST_RECORD_DEPENDENCIES = ["Company", "Sales Invoice"]
+
 CII_FIXTURE = (
 	Path(__file__).resolve().parents[1]
 	/ "visualization"
@@ -197,8 +199,7 @@ class TestEInvoiceViewer(IntegrationTestCase):
 
 	def test_user_without_protocol_read_gets_html_without_protocol(self):
 		"""Purchase User reads the import and its file, but not **E Invoice Protocol**."""
-		company = frappe.db.get_value("Company", {}, "name")
-		file_name, protocol_name = self._make_import_with_protocol(company)
+		file_name, protocol_name = self._make_import_with_protocol("_Test Company")
 		purchase_user = self._make_user("Purchase User")
 		accounts_user = self._make_user("Purchase User", "Accounts User")
 
@@ -213,7 +214,7 @@ class TestEInvoiceViewer(IntegrationTestCase):
 		self.assertEqual(files_with_protocol([file_name]), {file_name: "Valid"})
 
 	def test_company_user_permission_hides_protocols_of_other_companies(self):
-		own_company, other_company = frappe.get_all("Company", pluck="name", limit=2)
+		own_company, other_company = "_Test Company", "_Test Company 1"
 		own_file, own_protocol = self._make_import_with_protocol(own_company)
 		other_file, _other_protocol = self._make_import_with_protocol(other_company)
 
