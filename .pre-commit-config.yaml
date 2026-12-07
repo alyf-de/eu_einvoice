@@ -10,7 +10,8 @@ repos:
     hooks:
       - id: trailing-whitespace
         files: "eu_einvoice.*"
-        exclude: ".*json$|.*txt$|.*csv|.*md|.*svg"
+        # Keep the vendored KoSIT visualization byte-identical to upstream.
+        exclude: ".*json$|.*txt$|.*csv|.*md|.*svg|eu_einvoice/visualization/"
       - id: check-yaml
       - id: check-merge-conflict
       - id: check-ast
@@ -40,7 +41,8 @@ repos:
                 .*node_modules.*|
                 .*boilerplate.*|
                 eu_einvoice/templates/includes/.*|
-                eu_einvoice/public/js/lib/.*
+                eu_einvoice/public/js/lib/.*|
+                eu_einvoice/visualization/.*
             )$
 
 
@@ -58,7 +60,8 @@ repos:
                 .*node_modules.*|
                 .*boilerplate.*|
                 eu_einvoice/templates/includes/.*|
-                eu_einvoice/public/js/lib/.*
+                eu_einvoice/public/js/lib/.*|
+                eu_einvoice/visualization/.*
             )$
 
   - repo: https://github.com/alessandrojcm/commitlint-pre-commit-hook
