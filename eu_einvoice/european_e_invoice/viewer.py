@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import hashlib
-
 import frappe
 from frappe import _
 from frappe.utils import parse_json
 
 from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import xml_bytes_from_file_doc
-from eu_einvoice.european_e_invoice.einvoice import get_einvoice, get_generator_class
+from eu_einvoice.european_e_invoice.einvoice import get_einvoice
 from eu_einvoice.european_e_invoice.protocol import attachment_candidate_kind
 from eu_einvoice.saxon import UnsafeXMLError, XMLTooLargeError
 from eu_einvoice.visualization import detect_einvoice_format, render_einvoice_html
@@ -114,14 +112,13 @@ def is_viewable_einvoice(file_name: str) -> bool:
 @frappe.whitelist(methods=["GET", "POST"])
 @frappe.read_only()
 def render_from_document(doctype: str, name: str, lang: str | None = None) -> dict:
-	"""Return HTML visualization and related protocol for a document with e-invoice XML."""
-	doc = frappe.get_doc(doctype, name)
-	doc.check_permission("read")
-	xml_bytes = _xml_from_document(doc)
-	return {
-		"html": _safe_render(xml_bytes, lang),
-		"protocol": _protocol_for_document(doc, xml_bytes),
-	}
+	"""Return the HTML visualization of the e-invoice that is generated from a document.
+
+	This is the XML that *Download eInvoice* produces now. An attached e-invoice
+	**File** is opened with ``render_from_file``.
+	"""
+	xml_bytes = get_einvoice(name, doctype)
+	return {"html": _safe_render(xml_bytes, lang)}
 
 
 @frappe.whitelist(methods=["GET", "POST"])
@@ -175,103 +172,11 @@ def _protocol_for_file(file_name: str | None) -> str | None:
 	return names[0] if names else None
 
 
-def _protocol_for_document(doc, xml_bytes: bytes) -> str | None:
-	"""Return a protocol for this document only when its XML hash matches the preview.
-
-	**Sales Invoice** (and other generators) build fresh XML via ``get_einvoice``, while
-	attachments may still have their own protocols. Matching on *XML Hash* (`file_hash`)
-	avoids **Open Protocol** pointing at an unrelated attachment.
-	"""
-	file_hash = hashlib.sha256(xml_bytes).hexdigest()
-
-	for fieldname in ("einvoice", "supplier_invoice_file"):
-		file_url = doc.get(fieldname)
-		if not file_url:
-			continue
-		# Scope by this document - attachment copies share file_url / XML hash.
-		file_names = frappe.get_list(
-			"File",
-			filters={
-				"file_url": file_url,
-				"attached_to_doctype": doc.doctype,
-				"attached_to_name": doc.name,
-			},
-			pluck="name",
-			limit=1,
-		)
-		if not file_names:
-			continue
-		names = _get_protocol_list(
-			filters={"file": file_names[0], "file_hash": file_hash},
-			pluck="name",
-			limit=1,
-		)
-		if names:
-			return names[0]
-
-	attached = frappe.get_list(
-		"File",
-		filters={"attached_to_doctype": doc.doctype, "attached_to_name": doc.name},
-		pluck="name",
-		limit=20,
-	)
-	if not attached:
-		return None
-	names = _get_protocol_list(
-		filters={"file": ("in", attached), "file_hash": file_hash},
-		pluck="name",
-		order_by="creation desc",
-		limit=1,
-	)
-	return names[0] if names else None
-
-
 def _viewer_lang(lang: str | None) -> str:
 	if lang in ("de", "en"):
 		return lang
 	user_lang = (frappe.local.lang or "en").split("-")[0].lower()
 	return "de" if user_lang == "de" else "en"
-
-
-def _xml_from_document(doc) -> bytes:
-	"""Resolve e-invoice XML for outbound generators or inbound Attach fields."""
-	if doc.doctype == "E Invoice Import" and doc.get("einvoice"):
-		return _xml_from_readable_file_url(doc.einvoice, doc)
-
-	if doc.get("supplier_invoice_file"):
-		return _xml_from_readable_file_url(doc.supplier_invoice_file, doc)
-
-	if get_generator_class(doc.doctype):
-		return get_einvoice(doc)
-
-	frappe.throw(_("No e-invoice XML found for {0}").format(doc.name))
-
-
-def _xml_from_readable_file_url(file_url: str, doc) -> bytes:
-	"""Resolve an Attach URL to a **File** the caller may read, then extract XML.
-
-	Attach fields can store arbitrary private URLs even when inserting a linked
-	**File** fails. Never read from disk until File read permission is confirmed.
-	Lookup is scoped to ``doc`` so shared ``file_url`` copies do not mix parents.
-	MariaDB may match ``file_url`` without case; keep only the exact URL.
-	"""
-	rows = frappe.get_list(
-		"File",
-		filters={
-			"file_url": file_url,
-			"attached_to_doctype": doc.doctype,
-			"attached_to_name": doc.name,
-		},
-		fields=["name", "file_url"],
-		limit=20,
-	)
-	file_name = next((row.name for row in rows if row.file_url == file_url), None)
-	if not file_name:
-		frappe.throw(_("No permission to access this file."), frappe.PermissionError)
-
-	file_doc = frappe.get_doc("File", file_name)
-	file_doc.check_permission("read")
-	return _xml_from_file_doc(file_doc)
 
 
 def _xml_from_file_doc(file_doc) -> bytes:

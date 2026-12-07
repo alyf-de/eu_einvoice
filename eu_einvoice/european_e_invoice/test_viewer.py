@@ -5,18 +5,18 @@ from pathlib import Path
 from unittest.mock import patch
 
 import frappe
+from erpnext.accounts.doctype.sales_invoice.test_sales_invoice import create_sales_invoice
 from frappe import _
 from frappe.tests import IntegrationTestCase
 
 from eu_einvoice.european_e_invoice import viewer as viewer_module
 from eu_einvoice.european_e_invoice.protocol import store_validation_result
 from eu_einvoice.european_e_invoice.viewer import (
-	_protocol_for_document,
 	_protocol_for_file,
-	_xml_from_document,
 	_xml_from_file_doc,
 	files_with_protocol,
 	is_viewable_einvoice,
+	render_from_document,
 	render_from_file,
 )
 from eu_einvoice.visualization import EInvoiceFormat
@@ -292,50 +292,6 @@ class TestEInvoiceViewer(IntegrationTestCase):
 			self.assertEqual(xml_bytes, CII_FIXTURE.read_bytes())
 			self.assertEqual(mock_xml.call_args.args[0].name, authorized)
 
-	def test_xml_from_document_denies_unreadable_attach_url(self):
-		"""Attach URLs must not be read from disk without File permission."""
-		file_name = self._make_private_xml_file()
-		file_url = frappe.db.get_value("File", file_name, "file_url")
-		doc = frappe._dict(
-			doctype="Purchase Invoice",
-			name="PINV-VIEWER-TEST",
-			supplier_invoice_file=file_url,
-		)
-
-		with patch(
-			"eu_einvoice.european_e_invoice.viewer.frappe.get_list",
-			return_value=[],
-		):
-			with patch(
-				"eu_einvoice.european_e_invoice.viewer.xml_bytes_from_file_doc",
-			) as mock_xml_bytes:
-				with self.assertRaises(frappe.PermissionError):
-					_xml_from_document(doc)
-				mock_xml_bytes.assert_not_called()
-
-	def test_xml_from_document_reads_via_file_permission(self):
-		"""Readable Attach URLs are resolved through **File** before reading."""
-		file_name = self._make_private_xml_file()
-		file_doc = frappe.get_doc("File", file_name)
-		frappe.db.set_value(
-			"File",
-			file_name,
-			{
-				"attached_to_doctype": "Purchase Invoice",
-				"attached_to_name": "PINV-VIEWER-TEST",
-				"attached_to_field": "supplier_invoice_file",
-			},
-			update_modified=False,
-		)
-		doc = frappe._dict(
-			doctype="Purchase Invoice",
-			name="PINV-VIEWER-TEST",
-			supplier_invoice_file=file_doc.file_url,
-		)
-
-		xml_bytes = _xml_from_document(doc)
-		self.assertEqual(xml_bytes, CII_FIXTURE.read_bytes())
-
 	def test_render_unsupported_format_throws(self):
 		file_doc = frappe.get_doc(
 			{
@@ -354,22 +310,13 @@ class TestEInvoiceViewer(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			render_from_file(file_doc.name)
 
-	def test_protocol_for_document_requires_matching_xml_hash(self):
-		"""Generated / different preview XML must not open another attachment's protocol."""
-		file_name = self._make_private_xml_file()
-		self._store_valid_protocol(file_name)
-		frappe.db.set_value(
-			"File",
-			file_name,
-			{"attached_to_doctype": "Sales Invoice", "attached_to_name": "SI-VIEWER-TEST"},
-			update_modified=False,
-		)
+	def test_render_from_document_shows_the_generated_einvoice(self):
+		invoice = create_sales_invoice(do_not_save=True)
+		invoice.einvoice_profile = "EN 16931"
+		invoice.insert()
 
-		doc = frappe._dict(doctype="Sales Invoice", name="SI-VIEWER-TEST")
-		# Same bytes as the attached protocol → link is fine.
-		self.assertEqual(
-			_protocol_for_document(doc, CII_FIXTURE.read_bytes()),
-			frappe.db.get_value("E Invoice Protocol", {"file": file_name}, "name"),
-		)
-		# Fresh / other XML (typical Sales Invoice generator path) → no unrelated Open Protocol.
-		self.assertIsNone(_protocol_for_document(doc, b'<?xml version="1.0"?><other/>'))
+		rendered = render_from_document("Sales Invoice", invoice.name)
+
+		self.assertIn("<html", rendered["html"])
+		self.assertIn(invoice.name, rendered["html"])
+		self.assertNotIn("protocol", rendered)

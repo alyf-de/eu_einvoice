@@ -9,7 +9,7 @@ roles:
 
 ## E-invoice viewer
 
-Use **View e-Invoice** on **Sales Invoice** (menu) or **E Invoice Import** (button) to open a standardized HTML preview of the document's e-invoice XML.
+Use **View e-Invoice** in the menu of a **Sales Invoice** to open a standardized HTML preview of the e-invoice that the app generates from the document now. This is the same XML as **Download eInvoice**. To see an e-invoice file that was attached earlier (for example on submit), use the file icon described below.
 
 On **Sales Invoice**, **E Invoice Import**, and **Purchase Invoice**, XML/PDF attachments (sidebar) and *Attach* / *Attach Image* fields show a small file icon as soon as the **File** is readable - you do not need a protocol row to open the preview. The icon uses protocol *Result* when present (`file` while pending / Unsupported, green `file-check` when Valid, red `file-x` when Invalid, orange when Error). Clicking the icon opens the viewer for that file. Clicking an XML file name in the sidebar opens the viewer only when the file is CII/UBL (same detection as the renderer); other XML keeps Frappe's "Preview not available for this file type." PDF file names keep Frappe's PDF preview; use the icon for ZUGFeRD / Factur-X. When a protocol exists, the viewer dialog offers **Open Protocol**.
 
