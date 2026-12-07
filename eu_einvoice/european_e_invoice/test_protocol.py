@@ -16,11 +16,9 @@ from eu_einvoice.european_e_invoice.protocol import (
 	PROTOCOL_PARENT_DOCTYPES,
 	_changed_attach_urls,
 	_company_from_reference,
-	_effective_cii_profile,
 	_flush_import_protocol_payload,
 	_protocol_matches_file_content,
 	_read_xml_bytes_quiet,
-	_ruleset_hash_for_format,
 	_sync_protocol_company,
 	maybe_validate_protocol_on_attach,
 	maybe_validate_protocol_on_parent_attach,
@@ -37,7 +35,7 @@ from eu_einvoice.schematron import (
 	get_validation_errors,
 	get_validator_version,
 )
-from eu_einvoice.utils import EInvoiceProfile
+from eu_einvoice.utils import PROFILE_TO_GUIDELINE, EInvoiceProfile
 from eu_einvoice.visualization import EInvoiceFormat
 
 FIXTURES = Path(__file__).resolve().parents[1] / "visualization" / "test_instances"
@@ -599,13 +597,49 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		self.assertEqual(protocol.file, file_name)
 		self.assertFalse(import_doc.flags.einvoice_protocol_payload)
 
-	def test_ruleset_hash_uses_en16931_fallback_for_unknown_profile(self):
-		self.assertEqual(
-			_ruleset_hash_for_format(EInvoiceFormat.CII, "unknown-profile"),
-			get_ruleset_hash(EInvoiceProfile.EN16931),
+	def test_unrecognised_cii_profile_is_unsupported(self):
+		"""MINIMUM / BASIC WL and unknown guidelines must not be judged by EN 16931 rules."""
+		minimum_guideline = "urn:factur-x.eu:1p0:minimum"
+		content = CII_FIXTURE.read_bytes().replace(
+			PROFILE_TO_GUIDELINE[EInvoiceProfile.XRECHNUNG].encode(), minimum_guideline.encode()
 		)
-		self.assertEqual(_effective_cii_profile("unknown-profile"), EInvoiceProfile.EN16931)
-		self.assertEqual(_ruleset_hash_for_format(EInvoiceFormat.UBL_INVOICE, None), "")
+		self.assertIn(minimum_guideline.encode(), content)
+		file_name = self._make_file(
+			content=content,
+			file_name="minimum-profile.xml",
+			attached_to_doctype="Purchase Invoice",
+			attached_to_name="PINV-MINIMUM",
+		)
+		with patch("eu_einvoice.european_e_invoice.protocol.get_validation_errors") as mock_validate:
+			validate_protocol_for_file(file_name)
+			mock_validate.assert_not_called()
+
+		protocol = frappe.get_doc("E Invoice Protocol", {"file": file_name})
+		self.assertEqual(protocol.result, "Unsupported")
+		self.assertEqual(protocol.invoice_profile, minimum_guideline)
+
+	def test_unsupported_result_replaces_stale_profile(self):
+		# Unique bytes: this test rewrites the stored file, which must not be a shared blob.
+		unique = frappe.generate_hash(length=10)
+		file_name = self._make_file(
+			content=CII_FIXTURE.read_bytes() + f"<!-- {unique} -->".encode(),
+			file_name=f"stale-profile-{unique}.xml",
+			attached_to_doctype="Purchase Invoice",
+			attached_to_name="PINV-STALE-PROFILE",
+		)
+		validate_protocol_for_file(file_name)
+		protocol = frappe.get_doc("E Invoice Protocol", {"file": file_name})
+		self.assertEqual(protocol.invoice_profile, EInvoiceProfile.XRECHNUNG.value)
+
+		# Same File name, content replaced by a UBL invoice.
+		file_doc = frappe.get_doc("File", file_name)
+		Path(file_doc.get_full_path()).write_bytes(UBL_FIXTURE.read_bytes())
+		frappe.db.set_value("File", file_name, "content_hash", "deadbeef" * 8, update_modified=False)
+
+		validate_protocol_for_file(file_name)
+		protocol.reload()
+		self.assertEqual(protocol.result, "Unsupported")
+		self.assertNotEqual(protocol.invoice_profile, EInvoiceProfile.XRECHNUNG.value)
 
 	def test_import_xrechnung_runs_en16931_as_well(self):
 		file_name = self._make_xml_file()

@@ -282,13 +282,14 @@ def _validate_protocol_for_file(file_name: str):
 		return
 
 	profile_label = _cheap_profile(xml_bytes, einvoice_format)
-	profile = _effective_cii_profile(profile_label) if einvoice_format == EInvoiceFormat.CII else None
+	profile = _supported_cii_profile(profile_label) if einvoice_format == EInvoiceFormat.CII else None
 
-	# Schematron in this app is CII-oriented; UBL etc. cannot be checked yet
-	if einvoice_format != EInvoiceFormat.CII or profile is None:
+	# Schematron exists only for the supported CII profiles; UBL etc. cannot be checked yet
+	if profile is None:
 		if not protocol:
 			protocol = _new_protocol_doc(file_doc, xml_bytes, einvoice_format, profile_label)
 		_mark_unsupported(protocol, einvoice_format)
+		protocol.invoice_profile = profile_label
 		if file_doc.attached_to_doctype:
 			protocol.reference_doctype = file_doc.attached_to_doctype
 			protocol.reference_name = file_doc.attached_to_name
@@ -576,21 +577,10 @@ def _company_from_reference(doctype: str | None, name: str | None) -> str | None
 	return frappe.db.get_value(doctype, name, "company")
 
 
-def _effective_cii_profile(profile_label: str | EInvoiceProfile | None) -> EInvoiceProfile:
-	"""Profile used for Schematron: missing / unrecognized labels fall back to EN 16931."""
-	if isinstance(profile_label, EInvoiceProfile):
-		return profile_label
-	try:
-		return EInvoiceProfile(profile_label) if profile_label else EInvoiceProfile.EN16931
-	except ValueError:
-		return EInvoiceProfile.EN16931
-
-
-def _ruleset_hash_for_format(einvoice_format: EInvoiceFormat, profile: str | EInvoiceProfile | None) -> str:
-	"""Ruleset identity for audit; empty when Schematron does not apply (non-CII)."""
-	if einvoice_format != EInvoiceFormat.CII:
-		return ""
-	return get_ruleset_hash(_effective_cii_profile(profile))
+def _supported_cii_profile(profile_label: str | None) -> EInvoiceProfile | None:
+	"""Profile with a Schematron ruleset, or None (missing, MINIMUM, BASIC WL, unknown)."""
+	supported = {profile.value: profile for profile in EInvoiceProfile}
+	return supported.get(profile_label)
 
 
 def attachment_candidate_kind(doc) -> str | None:
