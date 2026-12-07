@@ -316,7 +316,7 @@ def _validate_protocol_for_file(file_name: str):
 			warnings = list(warnings) + list(basic_warnings)
 	except UnsafeXMLError as exc:
 		# detect_einvoice_format may still accept DOCTYPE XML; record Invalid instead of
-		# only writing an Error Log (and formerly leaving a Pending stub).
+		# only writing an Error Log.
 		store_validation_result(
 			file_doc=file_doc,
 			xml_bytes=xml_bytes,
