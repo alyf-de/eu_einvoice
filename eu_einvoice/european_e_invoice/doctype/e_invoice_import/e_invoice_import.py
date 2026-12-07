@@ -573,10 +573,12 @@ def _file_doc_by_url(file_url: str):
 	blobs; consider only rows whose URL matches exactly.
 
 	Several **File** rows can share one URL (identical content). The *E Invoice*
-	field accepts any URL, so require read permission on one of them. The list
-	query only checks the attached DocType; the document check is stricter.
+	field accepts any URL, so require read permission on one of them.
+
+	No ``get_list`` here: with User Permissions, its filters need an existing parent
+	document. The upload of a new import still points to the temporary form name.
 	"""
-	rows = frappe.get_list("File", filters={"file_url": file_url}, fields=["name", "file_url"])
+	rows = frappe.get_all("File", filters={"file_url": file_url}, fields=["name", "file_url"])
 	for row in rows:
 		if row.file_url != file_url:
 			continue

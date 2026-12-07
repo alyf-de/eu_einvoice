@@ -19,6 +19,7 @@ from pypdf import PdfWriter
 
 from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import (
 	EInvoiceImport,
+	_file_doc_by_url,
 	create_purchase_invoice,
 	get_create_purchase_invoice_action,
 	is_ubl_xml,
@@ -391,6 +392,43 @@ class TestEInvoiceImport(IntegrationTestCase):
 		doc.parse_bank_details(Document().trade.settlement.payment_means)
 
 		self.assertIsNone(doc.payee_iban)
+
+	def test_new_import_reads_upload_of_user_with_company_permission(self):
+		"""The upload of an unsaved form points to a temporary name, not to a document."""
+		user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": f"{frappe.generate_hash(length=10)}@example.com",
+				"first_name": "E Invoice Test",
+				"send_welcome_email": 0,
+				"roles": [{"role": "Purchase User"}],
+			}
+		).insert(ignore_permissions=True)
+		self.addCleanup(frappe.delete_doc, "User", user.name, force=True, ignore_permissions=True)
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": user.name,
+				"allow": "Company",
+				"for_value": "_Test Company",
+			}
+		).insert(ignore_permissions=True)
+
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(user.name)
+		file_doc = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": f"{frappe.generate_hash()}.xml",
+				"content": make_cii_invoice_xml(frappe.generate_hash(), "Seller GmbH", "Buyer GmbH"),
+				"is_private": 1,
+				"attached_to_doctype": "E Invoice Import",
+				"attached_to_name": "new-e-invoice-import-abcdefghij",
+				"attached_to_field": "einvoice",
+			}
+		).insert()
+
+		self.assertEqual(_file_doc_by_url(file_doc.file_url).name, file_doc.name)
 
 	def test_bank_details_cleared_when_file_is_replaced(self):
 		"""A replaced file without payment instructions must not keep the previous bank details."""
