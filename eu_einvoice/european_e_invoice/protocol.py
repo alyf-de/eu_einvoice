@@ -236,7 +236,7 @@ def validate_protocol_for_file(file_name: str):
 		_record_protocol_job_error(file_name, exc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def retry_protocol_validation(protocol_name: str) -> dict:
 	"""Re-queue Schematron for this protocol's **File** (Accounts-readable)."""
 	protocol = frappe.get_doc("E Invoice Protocol", protocol_name)
