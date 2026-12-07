@@ -85,9 +85,9 @@ eu_einvoice.viewer = {
 
 	_eye_button: function (file_name) {
 		// span (not <a>/<button>): sidebar pills are already <button> elements
-		const $btn = $(`<span class="eu-einvoice-view-btn" role="button" tabindex="0" title="${__(
-			"View e-Invoice"
-		)}" aria-label="${__("View e-Invoice")}">
+		const label = frappe.utils.escape_html(__("View e-Invoice"));
+		const $btn =
+			$(`<span class="eu-einvoice-view-btn" role="button" tabindex="0" title="${label}" aria-label="${label}">
 			${frappe.utils.icon("eye", "sm")}
 		</span>`);
 		const open = (event) => {
@@ -113,13 +113,15 @@ eu_einvoice.viewer = {
 		frm.attachments.parent.find(".eu-einvoice-view-btn").remove();
 		frm.attachments.parent.find(".eu-einvoice-has-viewer").removeClass("eu-einvoice-has-viewer");
 
+		const docname = frm.doc.name;
 		const file_names = attachments.map((row) => row.name).filter(Boolean);
 		const viewable = await frappe.xcall("eu_einvoice.european_e_invoice.viewer.viewable_files", {
 			identifiers: file_names,
 			attached_to_doctype: frm.doctype,
-			attached_to_name: frm.doc.name,
+			attached_to_name: docname,
 		});
-		if (!viewable?.length) {
+		// The form can show another document by now
+		if (!viewable?.length || frm.doc.name !== docname) {
 			return;
 		}
 
@@ -168,28 +170,21 @@ eu_einvoice.viewer = {
 			return;
 		}
 
+		const docname = frm.doc.name;
 		const file_names = await frappe.xcall("eu_einvoice.european_e_invoice.viewer.viewable_files", {
 			identifiers: urls,
 			attached_to_doctype: frm.doctype,
-			attached_to_name: frm.doc.name,
+			attached_to_name: docname,
 		});
-		if (!file_names?.length) {
+		// The form can show another document by now
+		if (!file_names?.length || frm.doc.name !== docname) {
 			return;
 		}
 
-		const files = await frappe.db.get_list("File", {
-			filters: {
-				name: ["in", file_names],
-				attached_to_doctype: frm.doctype,
-				attached_to_name: frm.doc.name,
-			},
-			fields: ["name", "file_url"],
-			limit: file_names.length,
-		});
 		const url_to_name = {};
-		files.forEach((row) => {
-			if (row.file_url) {
-				url_to_name[row.file_url] = row.name;
+		(frm.get_docinfo()?.attachments || []).forEach((attachment) => {
+			if (file_names.includes(attachment.name)) {
+				url_to_name[attachment.file_url] = attachment.name;
 			}
 		});
 
