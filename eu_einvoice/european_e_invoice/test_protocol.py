@@ -17,14 +17,12 @@ from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import im
 from eu_einvoice.european_e_invoice.protocol import (
 	_changed_attach_urls,
 	_company_from_reference,
-	_flush_import_protocol_payload,
 	_protocol_matches_file_content,
 	_read_xml_bytes_quiet,
 	_sync_protocol_company,
 	maybe_validate_protocol_on_attach,
 	maybe_validate_protocol_on_parent_attach,
 	retry_protocol_validation,
-	store_validation_from_import,
 	store_validation_result,
 	validate_protocol_for_file,
 )
@@ -423,14 +421,6 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 			maybe_validate_protocol_on_attach(file_doc)
 			enqueue.assert_not_called()
 
-	def test_attach_hook_skips_import_einvoice_field(self):
-		file_name = self._make_xml_file(attached_to_doctype="E Invoice Import", attached_to_name="EII-1")
-		frappe.db.set_value("File", file_name, "attached_to_field", "einvoice", update_modified=False)
-		file_doc = frappe.get_doc("File", file_name)
-		with patch("eu_einvoice.european_e_invoice.protocol.frappe.enqueue") as enqueue:
-			maybe_validate_protocol_on_attach(file_doc)
-			enqueue.assert_not_called()
-
 	def test_attach_hook_enqueues_sidebar_file_on_e_invoice_import(self):
 		file_name = self._make_xml_file(attached_to_doctype="E Invoice Import", attached_to_name="EII-SIDE")
 		file_doc = frappe.get_doc("File", file_name)
@@ -713,84 +703,6 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 			update_modified=False,
 		)
 
-	def test_store_validation_from_import(self):
-		file_name = self._make_xml_file()
-		file_doc = frappe.get_doc("File", file_name)
-		xml_bytes = CII_FIXTURE.read_bytes()
-		import_name = "EII-STORE-1"
-		self._attach_file_to_import(file_name, import_name)
-		import_doc = frappe._dict(
-			doctype="E Invoice Import",
-			name=import_name,
-			einvoice=file_doc.file_url,
-			profile=EInvoiceProfile.EN16931.value,
-		)
-		store_validation_from_import(import_doc, xml_bytes, ["BR-1: error"], ["BR-2: warn"])
-		protocol = frappe.get_doc(
-			"E Invoice Protocol", frappe.db.get_value("E Invoice Protocol", {"file": file_name}, "name")
-		)
-		self.assertEqual(protocol.result, "Invalid")
-		self.assertEqual(protocol.validation_errors, "BR-1: error")
-		self.assertEqual(protocol.validation_warnings, "BR-2: warn")
-		self.assertEqual(protocol.reference_doctype, "E Invoice Import")
-		self.assertEqual(protocol.reference_name, import_name)
-
-	def test_store_validation_from_import_uses_this_imports_file(self):
-		xml_bytes = CII_FIXTURE.read_bytes()
-		import_name = "EII-URL-COPY"
-		import_file_name = self._make_xml_file()
-		self._attach_file_to_import(import_file_name, import_name)
-		file_url = frappe.db.get_value("File", import_file_name, "file_url")
-
-		other = frappe.get_doc("File", import_file_name).create_attachment_copy(
-			"E Invoice Import",
-			"EII-OTHER",
-			"einvoice",
-		)
-
-		import_doc = frappe._dict(
-			doctype="E Invoice Import",
-			name=import_name,
-			einvoice=file_url,
-			profile=EInvoiceProfile.EN16931.value,
-		)
-		store_validation_from_import(import_doc, xml_bytes, ["only-import"], [])
-		import_protocol = frappe.get_doc(
-			"E Invoice Protocol",
-			frappe.db.get_value("E Invoice Protocol", {"file": import_file_name}, "name"),
-		)
-		self.assertEqual(import_protocol.validation_errors, "only-import")
-		self.assertEqual(import_protocol.reference_name, import_name)
-		self.assertFalse(frappe.db.exists("E Invoice Protocol", {"file": other.name}))
-
-	def test_import_protocol_store_waits_until_file_attached(self):
-		"""Deferred payload is flushed on Import on_change after attach_files."""
-		company = frappe.db.get_value("Company", {}, "name")
-		import_doc = frappe.get_doc({"doctype": "E Invoice Import", "company": company}).insert(
-			ignore_permissions=True
-		)
-		self.addCleanup(lambda: frappe.delete_doc("E Invoice Import", import_doc.name, force=True))
-
-		file_name = self._make_xml_file()
-		file_doc = frappe.get_doc("File", file_name)
-		import_doc.einvoice = file_doc.file_url
-		import_doc.profile = EInvoiceProfile.EN16931.value
-		import_doc.flags.einvoice_protocol_payload = {
-			"xml_bytes": CII_FIXTURE.read_bytes(),
-			"errors": ["deferred"],
-			"warnings": [],
-		}
-		# Simulate attach_files linking the orphan before flush
-		self._attach_file_to_import(file_name, import_doc.name)
-		_flush_import_protocol_payload(import_doc)
-
-		protocol = frappe.get_doc(
-			"E Invoice Protocol", frappe.db.get_value("E Invoice Protocol", {"file": file_name}, "name")
-		)
-		self.assertEqual(protocol.validation_errors, "deferred")
-		self.assertEqual(protocol.file, file_name)
-		self.assertFalse(import_doc.flags.einvoice_protocol_payload)
-
 	def test_unrecognised_cii_profile_is_unsupported(self):
 		"""MINIMUM / BASIC WL and unknown guidelines must not be judged by EN 16931 rules."""
 		minimum_guideline = "urn:factur-x.eu:1p0:minimum"
@@ -835,66 +747,40 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		self.assertEqual(protocol.result, "Unsupported")
 		self.assertNotEqual(protocol.invoice_profile, EInvoiceProfile.XRECHNUNG.value)
 
-	def test_import_xrechnung_runs_en16931_as_well(self):
-		file_name = self._make_xml_file()
-		file_doc = frappe.get_doc("File", file_name)
-		xml_bytes = CII_FIXTURE.read_bytes()
-		import_doc = frappe.get_doc({"doctype": "E Invoice Import"}).insert(ignore_permissions=True)
-		self.addCleanup(lambda: frappe.delete_doc("E Invoice Import", import_doc.name, force=True))
-		self._attach_file_to_import(file_name, import_doc.name)
-		import_doc.einvoice = file_doc.file_url
-		import_doc.profile = EInvoiceProfile.XRECHNUNG.value
+	def test_import_file_is_validated_by_the_queued_job(self):
+		"""Saving an import queues Schematron; the job fills the protocol and the import."""
+		content = make_cii_invoice_xml(frappe.generate_hash(), "Seller GmbH", "Buyer GmbH")
+		file_doc = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": f"{frappe.generate_hash()}.xml",
+				"content": content,
+				"is_private": 1,
+			}
+		).insert()
 
-		with patch(
-			"eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import.get_validation_errors",
-		) as mock_validate:
-			mock_validate.side_effect = [
-				(["xr-err"], ["xr-warn"]),
-				(["en-err"], ["en-warn"]),
-			]
-			EInvoiceImport._validate_schematron(import_doc, xml_bytes)
+		with patch("eu_einvoice.european_e_invoice.protocol.frappe.enqueue") as enqueue:
+			import_doc = frappe.get_doc(
+				{"doctype": "E Invoice Import", "einvoice": file_doc.file_url}
+			).insert()
+			self.addCleanup(frappe.delete_doc, "E Invoice Import", import_doc.name, force=True)
+			enqueue.assert_called_once()
+			self.assertEqual(enqueue.call_args.kwargs["file_name"], file_doc.name)
 
-		self.assertEqual(mock_validate.call_count, 2)
-		self.assertEqual(mock_validate.call_args_list[0].args[1], EInvoiceProfile.XRECHNUNG)
-		self.assertEqual(mock_validate.call_args_list[1].args[1], EInvoiceProfile.EN16931)
-		payload = import_doc.flags.einvoice_protocol_payload
-		self.assertEqual(payload["errors"], ["xr-err", "en-err"])
-		self.assertEqual(payload["warnings"], ["xr-warn", "en-warn"])
+		# Nothing is validated in the request.
+		self.assertFalse(frappe.db.exists("E Invoice Protocol", {"file": file_doc.name}))
+		self.assertFalse(import_doc.e_invoice_is_correct)
+		self.assertFalse(import_doc.validation_errors)
 
-		store_validation_from_import(
-			import_doc,
-			payload["xml_bytes"],
-			payload["errors"],
-			payload["warnings"],
-		)
-		protocol = frappe.get_doc(
-			"E Invoice Protocol", frappe.db.get_value("E Invoice Protocol", {"file": file_name}, "name")
-		)
-		self.assertIn("xr-err", protocol.validation_errors)
-		self.assertIn("en-err", protocol.validation_errors)
+		validate_protocol_for_file(file_doc.name)
 
-	def test_import_schematron_failure_records_error_protocol(self):
-		file_name = self._make_xml_file()
-		file_doc = frappe.get_doc("File", file_name)
-		import_doc = frappe.get_doc({"doctype": "E Invoice Import"}).insert(ignore_permissions=True)
-		self.addCleanup(lambda: frappe.delete_doc("E Invoice Import", import_doc.name, force=True))
-		self._attach_file_to_import(file_name, import_doc.name)
-		import_doc.einvoice = file_doc.file_url
-		import_doc.profile = EInvoiceProfile.EN16931.value
-
-		with patch(
-			"eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import.get_validation_errors",
-			side_effect=RuntimeError("saxon blew up"),
-		):
-			EInvoiceImport._validate_schematron(import_doc, CII_FIXTURE.read_bytes())
-		_flush_import_protocol_payload(import_doc)
-
-		protocol = frappe.get_doc(
-			"E Invoice Protocol", frappe.db.get_value("E Invoice Protocol", {"file": file_name}, "name")
-		)
-		self.assertEqual(protocol.result, "Error")
+		protocol = frappe.get_doc("E Invoice Protocol", {"file": file_doc.name})
+		self.assertEqual(protocol.result, "Invalid")
 		self.assertEqual(protocol.reference_name, import_doc.name)
-		self.assertNotIn("saxon blew up", protocol.validation_errors)
+		import_doc.reload()
+		self.assertEqual(import_doc.e_invoice_is_correct, 0)
+		self.assertEqual(import_doc.validation_errors, protocol.validation_errors)
+		self.assertEqual(import_doc.validation_warnings or "", protocol.validation_warnings or "")
 
 	def test_sync_protocol_company_when_parent_company_changes(self):
 		companies = frappe.get_all("Company", pluck="name", limit=2)

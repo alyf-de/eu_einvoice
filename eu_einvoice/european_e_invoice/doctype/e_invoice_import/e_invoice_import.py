@@ -16,7 +16,6 @@ from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from lxml.etree import QName, XMLParser, XMLSyntaxError, fromstring
 
-from eu_einvoice.schematron import get_validation_errors
 from eu_einvoice.utils import EInvoiceProfile, get_profile
 from eu_einvoice.xml_text import decode_xml_bytes
 
@@ -184,7 +183,10 @@ class EInvoiceImport(Document):
 			)
 
 		self.profile = get_profile(doc.context.guideline_parameter.id._text).value
-		self._validate_schematron(xml_bytes)
+		# Schematron runs in a queued job, which fills these fields (see protocol.py).
+		self.e_invoice_is_correct = 0
+		self.validation_errors = ""
+		self.validation_warnings = ""
 
 		self.id = stripped_text(doc.header.id)
 		self.issue_date = str(doc.header.issue_date_time)
@@ -218,50 +220,6 @@ class EInvoiceImport(Document):
 		self.parse_monetary_summation(doc.trade.settlement.monetary_summation)
 		self.parse_bank_details(doc.trade.settlement.payment_means)
 		self.parse_billing_period(doc.trade.settlement.period)
-
-	def _validate_schematron(self, xml_bytes):
-		self.validation_errors = ""
-		self.validation_warnings = ""
-
-		xml_string = decode_xml_bytes(xml_bytes)
-		try:
-			profile = EInvoiceProfile(self.profile)
-			validation_errors, validation_warnings = get_validation_errors(xml_string, profile)
-			# Match outbound / protocol: XRechnung also requires EN 16931
-			if profile == EInvoiceProfile.XRECHNUNG:
-				basic_errors, basic_warnings = get_validation_errors(xml_string, EInvoiceProfile.EN16931)
-				validation_errors = list(validation_errors) + list(basic_errors)
-				validation_warnings = list(validation_warnings) + list(basic_warnings)
-		except Exception:
-			frappe.log_error(
-				title="E Invoice schematron validation",
-				reference_doctype=self.doctype,
-				reference_name=self.name,
-			)
-			frappe.msgprint(
-				_("Could not validate E Invoice schematron. See Error Log for details."),
-				alert=True,
-				indicator="orange",
-			)
-			# The protocol records the failure instead of staying empty or stale.
-			self.flags.einvoice_protocol_payload = {"failed": True}
-			return
-
-		if any(validation_errors):
-			self.e_invoice_is_correct = 0
-			self.validation_errors += "\n".join(validation_errors)
-		else:
-			self.e_invoice_is_correct = 1
-
-		if any(validation_warnings):
-			self.validation_warnings += "\n".join(validation_warnings)
-
-		# Defer protocol write until after attach_files (parent on_change hook).
-		self.flags.einvoice_protocol_payload = {
-			"xml_bytes": xml_bytes,
-			"errors": list(validation_errors) if validation_errors else [],
-			"warnings": list(validation_warnings) if validation_warnings else [],
-		}
 
 	def parse_seller(self, seller: TradeParty):
 		# stripped, because we use them to find the Supplier

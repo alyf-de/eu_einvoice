@@ -100,12 +100,6 @@ def _maybe_validate_protocol_on_parent_attach(doc):
 	# Company can change without a new attach; keep User Permission scoping in sync.
 	_sync_protocol_company(doc)
 
-	# **E Invoice Import**: flush Schematron results after attach_files (before_save is too early).
-	# Do not enqueue attach-time Schematron for the *E Invoice* (`einvoice`) field file.
-	if doc.doctype == "E Invoice Import":
-		_flush_import_protocol_payload(doc)
-		return
-
 	file_urls = _changed_attach_urls(doc)
 	if not file_urls:
 		return
@@ -137,20 +131,6 @@ def _sync_protocol_company(doc):
 	company = doc.get("company")
 	for name in names:
 		frappe.db.set_value("E Invoice Protocol", name, "company", company, update_modified=False)
-
-
-def _flush_import_protocol_payload(doc):
-	"""Persist deferred import validation onto the File attached in this save."""
-	payload = doc.flags.einvoice_protocol_payload
-	if not payload:
-		return
-	doc.flags.einvoice_protocol_payload = None
-
-	if payload.get("failed"):
-		_record_protocol_job_error(_import_einvoice_file_name(doc))
-		return
-
-	store_validation_from_import(doc, payload["xml_bytes"], payload["errors"], payload["warnings"])
 
 
 def _changed_attach_urls(doc) -> list[str]:
@@ -194,15 +174,11 @@ def _maybe_validate_protocol_on_attach(doc):
 	if doc.attached_to_doctype not in PROTOCOL_PARENT_DOCTYPES:
 		return
 
-	# Import *E Invoice* (`einvoice`) is filled from `_validate_schematron` after attach.
-	# Other files on the same import (sidebar) still need attach-time validation.
-	if doc.attached_to_doctype == "E Invoice Import" and _is_import_einvoice_file(doc):
-		return
-
 	existing = _find_protocol_for_file(doc.name)
 	if existing and _protocol_matches_file_content(existing, doc):
 		# Same blob already validated; only refresh reference / company.
 		_update_protocol_reference(existing, doc)
+		_copy_result_to_import(doc)
 		return
 
 	kind = attachment_candidate_kind(doc)
@@ -216,21 +192,11 @@ def _maybe_validate_protocol_on_attach(doc):
 	)
 
 
-def _is_import_einvoice_file(file_doc) -> bool:
-	"""True when this File is the import's *E Invoice* (`einvoice`) Attach field."""
-	if file_doc.attached_to_field == "einvoice":
-		return True
-	if file_doc.attached_to_field:
-		return False
-	# Sidebar attach leaves attached_to_field empty; only skip when URL matches einvoice.
-	einvoice_url = frappe.db.get_value("E Invoice Import", file_doc.attached_to_name, "einvoice")
-	return bool(einvoice_url and einvoice_url == file_doc.file_url)
-
-
 def validate_protocol_for_file(file_name: str):
 	"""Create or update the protocol for this File and run Schematron once."""
 	try:
 		_validate_protocol_for_file(file_name)
+		_copy_result_to_import(frappe.get_doc("File", file_name))
 	except Exception:
 		frappe.log_error(
 			title="E Invoice protocol validation",
@@ -239,6 +205,30 @@ def validate_protocol_for_file(file_name: str):
 		)
 		# Keep a visible, retryable row for Accounts when the job itself fails.
 		_record_protocol_job_error(file_name)
+
+
+def _copy_result_to_import(file_doc):
+	"""Show the result for *E Invoice* (`einvoice`) on its **E Invoice Import**."""
+	if file_doc.attached_to_doctype != "E Invoice Import":
+		return
+	einvoice_url = frappe.db.get_value("E Invoice Import", file_doc.attached_to_name, "einvoice")
+	if einvoice_url != file_doc.file_url:
+		return
+	protocol = _find_protocol_for_file(file_doc.name)
+	if not protocol:
+		return
+
+	import_doc = frappe.get_doc("E Invoice Import", file_doc.attached_to_name)
+	import_doc.db_set(
+		{
+			"e_invoice_is_correct": int(protocol.result == "Valid"),
+			"validation_errors": protocol.validation_errors,
+			"validation_warnings": protocol.validation_warnings,
+		},
+		# An open form reloads, and can still be saved.
+		notify=True,
+		update_modified=False,
+	)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -401,27 +391,6 @@ def store_validation_result(
 	return _insert_protocol_doc(doc)
 
 
-def store_validation_from_import(import_doc, xml_bytes: bytes, errors: list[str], warnings: list[str]):
-	"""Persist import Schematron results onto the File for *E Invoice* (`einvoice`).
-
-	Call after ``attach_files_to_document`` (parent ``on_change`` hook). Looking up
-	the File in ``before_save`` is too early: Frappe attaches owned uploads then.
-	"""
-	file_doc = frappe.get_doc("File", _import_einvoice_file_name(import_doc))
-
-	einvoice_format = detect_einvoice_format(xml_bytes)
-	store_validation_result(
-		file_doc=file_doc,
-		xml_bytes=xml_bytes,
-		einvoice_format=einvoice_format.value if einvoice_format else None,
-		invoice_profile=import_doc.get("profile"),
-		errors=list(errors) if errors else [],
-		warnings=list(warnings) if warnings else [],
-		reference_doctype=import_doc.doctype,
-		reference_name=import_doc.name,
-	)
-
-
 def _new_protocol_doc(file_doc, xml_bytes: bytes, einvoice_format: EInvoiceFormat, profile_label: str | None):
 	"""Build an unsaved protocol shell; caller must set *Result* before insert."""
 	doc = frappe.new_doc("E Invoice Protocol")
@@ -520,6 +489,7 @@ def _record_protocol_job_error(file_name: str):
 			_insert_protocol_doc(protocol)
 		else:
 			protocol.save(ignore_permissions=True)
+		_copy_result_to_import(file_doc)
 	except Exception:
 		frappe.log_error(
 			title="E Invoice protocol job error row",
@@ -643,23 +613,6 @@ def _insert_protocol_doc(doc):
 		if existing:
 			return existing
 		raise
-
-
-def _import_einvoice_file_name(import_doc) -> str | None:
-	"""The **File** behind *E Invoice* (`einvoice`) on this import.
-
-	``file_url`` is not unique: Frappe's ``create_attachment_copy`` reuses the URL on a
-	new File row. Never pick a same-URL File that belongs to another document.
-	"""
-	filters = {
-		"file_url": import_doc.einvoice,
-		"attached_to_doctype": import_doc.doctype,
-		"attached_to_name": import_doc.name,
-	}
-	# A file attached in the sidebar first has no attached_to_field.
-	return frappe.db.get_value("File", {**filters, "attached_to_field": "einvoice"}) or frappe.db.get_value(
-		"File", filters
-	)
 
 
 def _sha256(data: bytes) -> str:
