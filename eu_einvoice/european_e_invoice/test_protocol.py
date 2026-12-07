@@ -223,6 +223,33 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		frappe.delete_doc("File", file_name, ignore_permissions=True)
 		self.assertFalse(frappe.db.exists("E Invoice Protocol", {"file": file_name}))
 
+	def test_deleting_reference_document_deletes_file_and_protocol(self):
+		"""Frappe deletes attached Files with the document; the protocol goes with its File.
+
+		The protocol's reference link must not block the delete (``ignore_links_on_delete``).
+		"""
+		company = frappe.db.get_value("Company", {}, "name")
+		import_doc = frappe.get_doc({"doctype": "E Invoice Import", "company": company}).insert(
+			ignore_permissions=True
+		)
+		file_name = self._make_xml_file(
+			attached_to_doctype="E Invoice Import",
+			attached_to_name=import_doc.name,
+		)
+		validate_protocol_for_file(file_name)
+		protocol_name = frappe.db.get_value(
+			"E Invoice Protocol",
+			{"file": file_name, "reference_doctype": "E Invoice Import", "reference_name": import_doc.name},
+			"name",
+		)
+		self.assertTrue(protocol_name)
+
+		frappe.delete_doc("E Invoice Import", import_doc.name)
+
+		self.assertFalse(frappe.db.exists("E Invoice Import", import_doc.name))
+		self.assertFalse(frappe.db.exists("File", file_name))
+		self.assertFalse(frappe.db.exists("E Invoice Protocol", protocol_name))
+
 	def test_malformed_xml_creates_no_protocol(self):
 		file_name = self._make_file(
 			content=b"not-xml",

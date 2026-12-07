@@ -212,8 +212,9 @@ override_whitelisted_methods = {
 # Ignore links to specified DocTypes when deleting documents
 # -----------------------------------------------------------
 
-# Keep Protocol rows when a referenced invoice / import is deleted (File trash
-# deletes the protocol via delete_protocol_for_file).
+# A Protocol's reference link must not block deletion of the invoice / import.
+# Frappe deletes the attached Files with the document, and each File takes its
+# protocol with it (delete_protocol_for_file).
 ignore_links_on_delete = ["E Invoice Protocol"]
 
 # Request Events

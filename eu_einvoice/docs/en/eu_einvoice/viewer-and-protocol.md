@@ -26,7 +26,7 @@ The preview runs in a sandboxed iframe (`allow-scripts`, `allow-downloads`, and 
 
 ## Protocol
 
-**E Invoice Protocol** stores an audit trail for e-invoice files (1:1 with **File**). Deleting the linked **File** deletes the protocol. Reference documents (**E Invoice Import**, **Purchase Invoice**) may still be deleted without deleting the protocol while the **File** remains (`ignore_links_on_delete`).
+**E Invoice Protocol** stores an audit trail for e-invoice files (1:1 with **File**). Deleting the linked **File** deletes the protocol. A protocol does not block deletion of its reference document (**E Invoice Import**, **Purchase Invoice**; `ignore_links_on_delete`). Frappe deletes the attached files together with the document, so their protocols are deleted too.
 
 There is no settings table for protocol: attach-time Schematron runs only when a **File** is attached to **E Invoice Import** or **Purchase Invoice** (hard-coded). Each **File** gets its own protocol row; results are not copied between files.
 
