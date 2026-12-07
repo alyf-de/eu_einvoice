@@ -24,6 +24,7 @@ from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import im
 	is_ubl_xml,
 	payee_differs_from_seller,
 )
+from eu_einvoice.testing import make_cii_invoice_xml
 
 UBL_INVOICE = b"""<?xml version="1.0" encoding="UTF-8"?>
 <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
@@ -428,24 +429,6 @@ def make_line_item(seller_assigned_id=None, buyer_assigned_id=None) -> LineItem:
 	if buyer_assigned_id:
 		li.product.buyer_assigned_id = buyer_assigned_id
 	return li
-
-
-def make_cii_invoice_xml(invoice_id: str, seller_name: str, buyer_name: str) -> bytes:
-	einvoice = Document()
-	einvoice.context.guideline_parameter.id = "urn:cen.eu:en16931:2017"
-	einvoice.header.id = invoice_id
-	einvoice.header.type_code = "380"
-	einvoice.header.issue_date_time = date(2024, 1, 15)
-	einvoice.trade.agreement.seller.name = seller_name
-	einvoice.trade.agreement.buyer.name = buyer_name
-	einvoice.trade.settlement.currency_code = "EUR"
-	summation = einvoice.trade.settlement.monetary_summation
-	summation.line_total = Decimal("100.00")
-	summation.tax_basis_total = Decimal("100.00")
-	summation.tax_total = (Decimal("19.00"), "EUR")
-	summation.grand_total = Decimal("119.00")
-	summation.due_amount = Decimal("119.00")
-	return einvoice.serialize(schema=None)
 
 
 def make_cii_invoice_xml_with_prolog(prolog: bytes) -> bytes:

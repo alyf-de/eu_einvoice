@@ -12,9 +12,6 @@ from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import im
 	file_content_as_bytes,
 	get_xml_bytes,
 )
-from eu_einvoice.european_e_invoice.doctype.e_invoice_import.test_e_invoice_import import (
-	make_cii_invoice_xml,
-)
 from eu_einvoice.european_e_invoice.protocol import (
 	_changed_attach_urls,
 	_company_from_reference,
@@ -37,6 +34,7 @@ from eu_einvoice.schematron import (
 	get_validation_errors,
 	get_validator_version,
 )
+from eu_einvoice.testing import make_cii_invoice_xml
 from eu_einvoice.utils import PROFILE_TO_GUIDELINE, EInvoiceProfile
 from eu_einvoice.visualization import EInvoiceFormat
 
