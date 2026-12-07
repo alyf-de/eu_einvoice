@@ -49,7 +49,7 @@
 	color: var(--text-color);
 }
 
-.attachment-row .data-pill > div.flex {
+.attachment-row.eu-einvoice-has-viewer .data-pill > div.flex {
 	/* filename may ellipsis; status icon + X stay outside this flex child */
 	min-width: 0;
 	flex: 1 1 auto;
@@ -62,11 +62,11 @@
 	margin-right: 2px;
 }
 
-.attachment-row .remove-btn {
+.attachment-row.eu-einvoice-has-viewer .remove-btn {
 	flex-shrink: 0;
 }
 
-.attached-file .ellipsis {
+.attached-file.eu-einvoice-has-viewer .ellipsis {
 	display: inline-flex;
 	align-items: center;
 	min-width: 0;

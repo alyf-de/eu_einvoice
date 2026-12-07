@@ -183,6 +183,7 @@ eu_einvoice.viewer = {
 		}
 
 		frm.attachments.parent.find(".eu-einvoice-view-btn").remove();
+		frm.attachments.parent.find(".eu-einvoice-has-viewer").removeClass("eu-einvoice-has-viewer");
 
 		const file_names = attachments.map((row) => row.name).filter(Boolean);
 		const by_file = await frappe.xcall("eu_einvoice.european_e_invoice.viewer.files_with_protocol", {
@@ -205,6 +206,7 @@ eu_einvoice.viewer = {
 				return;
 			}
 			// Sibling of the truncated label flex, immediately left of the remove (X) control
+			$row.addClass("eu-einvoice-has-viewer");
 			const $pill = $row.find(".data-pill");
 			const $btn = eu_einvoice.viewer._eye_button(attachment.name, by_file[attachment.name]);
 			const $remove = $pill.children(".remove-btn");
@@ -230,7 +232,9 @@ eu_einvoice.viewer = {
 			if (value) {
 				urls.push(value);
 			}
-			frm.$wrapper.find(`[data-fieldname="${df.fieldname}"] .eu-einvoice-view-btn`).remove();
+			const $field = frm.$wrapper.find(`[data-fieldname="${df.fieldname}"]`);
+			$field.find(".eu-einvoice-view-btn").remove();
+			$field.find(".eu-einvoice-has-viewer").removeClass("eu-einvoice-has-viewer");
 		});
 		if (!urls.length) {
 			return;
@@ -272,6 +276,7 @@ eu_einvoice.viewer = {
 			if (!$link?.length || $link.siblings(".eu-einvoice-view-btn").length) {
 				return;
 			}
+			$link.closest(".attached-file").addClass("eu-einvoice-has-viewer");
 			$link.after(eu_einvoice.viewer._eye_button(file_name, by_file[file_name]));
 		});
 	},
