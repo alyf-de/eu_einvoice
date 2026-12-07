@@ -226,8 +226,8 @@ def _copy_result_to_import(file_doc):
 			"validation_warnings": protocol.validation_warnings,
 		},
 		# An open form reloads, and can still be saved.
+		# A new `modified` makes an open form reload, and a stale form cannot overwrite the result.
 		notify=True,
-		update_modified=False,
 	)
 
 

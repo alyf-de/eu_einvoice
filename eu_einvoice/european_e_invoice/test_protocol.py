@@ -772,12 +772,15 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		self.assertFalse(import_doc.e_invoice_is_correct)
 		self.assertFalse(import_doc.validation_errors)
 
+		modified_before_job = import_doc.modified
 		validate_protocol_for_file(file_doc.name)
 
 		protocol = frappe.get_doc("E Invoice Protocol", {"file": file_doc.name})
 		self.assertEqual(protocol.result, "Invalid")
 		self.assertEqual(protocol.reference_name, import_doc.name)
 		import_doc.reload()
+		# An open form reloads only when `modified` changes.
+		self.assertNotEqual(import_doc.modified, modified_before_job)
 		self.assertEqual(import_doc.e_invoice_is_correct, 0)
 		self.assertEqual(import_doc.validation_errors, protocol.validation_errors)
 		self.assertEqual(import_doc.validation_warnings or "", protocol.validation_warnings or "")
