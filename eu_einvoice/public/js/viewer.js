@@ -199,7 +199,12 @@ eu_einvoice.viewer = {
 			if (!file_name) {
 				return;
 			}
-			const $link = frm.get_field(df.fieldname)?.$value?.find(".attached-file-link");
+			const field = frm.get_field(df.fieldname);
+			// A read-only field hides its input and shows a plain link in the display area
+			const is_read_only = $(field.input_area).hasClass("hide");
+			const $link = is_read_only
+				? $(field.disp_area).find("a")
+				: field.$value?.find(".attached-file-link");
 			if (!$link?.length || $link.siblings(".eu-einvoice-view-btn").length) {
 				return;
 			}
