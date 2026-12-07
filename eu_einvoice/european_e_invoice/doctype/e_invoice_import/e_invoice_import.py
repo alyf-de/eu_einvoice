@@ -11,7 +11,7 @@ from drafthorse.models.document import Document as DrafthorseDocument
 from erpnext import get_default_company
 from erpnext.edi.doctype.code_list.code_list import get_docnames_for
 from facturx import get_xml_from_pdf
-from frappe import _, _dict, get_site_path
+from frappe import _, _dict
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from lxml.etree import QName, XMLParser, XMLSyntaxError, fromstring
@@ -586,10 +586,43 @@ def is_ubl_xml(root) -> bool:
 
 
 def get_xml_bytes(einvoice: str) -> bytes:
-	"""Reads the XML data from the attached XML or PDF file."""
-	file = relative_url_to_path(einvoice)
-	if file.suffix.lower() == ".pdf":
-		xml_filename, xml_bytes = get_xml_from_pdf(file.read_bytes(), check_xsd=False)
+	"""Reads the XML data from the attached XML or PDF file via the **File** content API."""
+	file_doc = _file_doc_by_url(einvoice)
+	if not file_doc:
+		frappe.throw(_("File not found."))
+	return xml_bytes_from_file_doc(file_doc)
+
+
+def _file_doc_by_url(file_url: str):
+	"""Resolve ``file_url`` to a **File** the current user may read.
+
+	MariaDB collations compare ``file_url`` without case, but legacy filesystem
+	storage is case-sensitive. ``Invoice.xml`` and ``invoice.xml`` can be different
+	blobs; consider only rows whose URL matches exactly.
+
+	Several **File** rows can share one URL (identical content). The *E Invoice*
+	field accepts any URL, so require read permission on one of them.
+
+	No ``get_list`` here: with User Permissions, its filters need an existing parent
+	document. The upload of a new import still points to the temporary form name.
+	"""
+	rows = frappe.get_all("File", filters={"file_url": file_url}, fields=["name", "file_url"])
+	for row in rows:
+		if row.file_url != file_url:
+			continue
+		file_doc = frappe.get_doc("File", row.name)
+		if file_doc.has_permission("read"):
+			return file_doc
+	return None
+
+
+def xml_bytes_from_file_doc(file_doc) -> bytes:
+	"""Extract e-invoice XML from an already-resolved **File** document."""
+	content = file_content_as_bytes(file_doc)
+	suffix = Path(file_doc.file_name or file_doc.file_url or "").suffix.lower()
+
+	if suffix == ".pdf":
+		xml_filename, xml_bytes = get_xml_from_pdf(content, check_xsd=False)
 		if not xml_bytes:
 			frappe.throw(
 				msg=_(
@@ -598,13 +631,13 @@ def get_xml_bytes(einvoice: str) -> bytes:
 				title=_("Not an E-Invoice"),
 				primary_action=get_create_purchase_invoice_action(),
 			)
-	elif file.suffix.lower() == ".xml":
-		xml_bytes = file.read_bytes()
+	elif suffix == ".xml":
+		xml_bytes = content
 	else:
 		frappe.throw(
 			msg=_(
 				"The format of the uploaded file ({0}) is not supported for E-Invoices. Please upload a valid E-Invoice file or create a regular Purchase Invoice manually instead."
-			).format(file.suffix),
+			).format(suffix),
 			title=_("Unsupported file format"),
 			primary_action=get_create_purchase_invoice_action(),
 		)
@@ -612,9 +645,20 @@ def get_xml_bytes(einvoice: str) -> bytes:
 	return xml_bytes
 
 
-def relative_url_to_path(url: str) -> Path:
-	"""Convert a relative URL to a file path."""
-	return Path(get_site_path(url.lstrip("/"))).resolve()
+def file_content_as_bytes(file_doc) -> bytes:
+	"""Return raw **File** bytes without guessing a text encoding.
+
+	``File.get_content()`` defaults to decoding via ``FILE_ENCODING_OPTIONS``
+	(e.g. Windows-1250 / utf-8-sig). Re-encoding that ``str`` as UTF-8 can garble
+	XML declared as another charset and drops a UTF-8 BOM, so ``file_hash`` would
+	not match the stored payload. Empty ``encodings`` keeps on-disk bytes unchanged
+	(same approach as ERPNext EDI / code list imports).
+	"""
+	content = file_doc.get_content(encodings=())
+	if isinstance(content, str):
+		# In-memory ``content`` on a new File can still be str.
+		return content.encode("utf-8")
+	return content
 
 
 def should_map_purchase_invoice_item(source) -> bool:
