@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import os
 import threading
-from importlib.metadata import PackageNotFoundError, version
+from importlib.metadata import version
 from pathlib import Path
 
 from saxonche import PySaxonApiError, PySaxonProcessor
@@ -42,8 +42,7 @@ def _reset_lock_in_child():
 	_lock = threading.RLock()
 
 
-if hasattr(os, "register_at_fork"):
-	os.register_at_fork(after_in_child=_reset_lock_in_child)
+os.register_at_fork(after_in_child=_reset_lock_in_child)
 
 
 def _get_processor():
@@ -59,10 +58,7 @@ def _get_processor():
 
 def get_saxon_version() -> str:
 	"""Return the installed saxonche package version (no processor create/release)."""
-	try:
-		return f"saxonche {version('saxonche')}"
-	except PackageNotFoundError:
-		return "SaxonC unknown"
+	return f"saxonche {version('saxonche')}"
 
 
 def transform_to_string(
@@ -102,8 +98,7 @@ def transform_to_string(
 			if executable is None:
 				for outdated in [k for k in _executables if k[0] == stylesheet_file]:
 					del _executables[outdated]
-				if hasattr(_xslt30_processor, "clear_parameters"):
-					_xslt30_processor.clear_parameters()
+				_xslt30_processor.clear_parameters()
 				for name, value in params_tuple:
 					_xslt30_processor.set_parameter(name, proc.make_string_value(value))
 				executable = _xslt30_processor.compile_stylesheet(stylesheet_file=stylesheet_file)
@@ -113,14 +108,9 @@ def transform_to_string(
 			if result is None:
 				raise RuntimeError(f"XSLT transform with {stylesheet_file} returned no result")
 			return result
-		except PySaxonApiError as exc:
-			if "DOCTYPE" in str(exc).upper():
+		except Exception as exc:
+			if isinstance(exc, PySaxonApiError) and "DOCTYPE" in str(exc).upper():
 				raise UnsafeXMLError("XML with a DOCTYPE declaration is not allowed") from exc
-			_executables.pop(key, None)
-			_xslt30_processor = None
-			_xslt_cwd = None
-			raise
-		except Exception:
 			_executables.pop(key, None)
 			_xslt30_processor = None
 			_xslt_cwd = None

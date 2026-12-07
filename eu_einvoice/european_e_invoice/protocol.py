@@ -404,22 +404,19 @@ def store_validation_result(
 		"validation_warnings": "\n".join(warnings) if warnings else "",
 	}
 
-	def _persist():
-		protocol = _find_protocol_for_file(file_name) if file_name else None
-		if protocol:
-			protocol.update(values)
-			if not protocol.detection_timestamp:
-				protocol.detection_timestamp = now_datetime()
-			protocol.flags.ignore_links = True
-			protocol.save(ignore_permissions=True)
-			return protocol
+	protocol = _find_protocol_for_file(file_name) if file_name else None
+	if protocol:
+		protocol.update(values)
+		if not protocol.detection_timestamp:
+			protocol.detection_timestamp = now_datetime()
+		protocol.flags.ignore_links = True
+		protocol.save(ignore_permissions=True)
+		return protocol
 
-		doc = frappe.new_doc("E Invoice Protocol")
-		doc.detection_timestamp = now_datetime()
-		doc.update(values)
-		return _insert_protocol_doc(doc)
-
-	return _persist()
+	doc = frappe.new_doc("E Invoice Protocol")
+	doc.detection_timestamp = now_datetime()
+	doc.update(values)
+	return _insert_protocol_doc(doc)
 
 
 def store_validation_from_import(import_doc, xml_bytes: bytes, errors: list[str], warnings: list[str]):
@@ -430,15 +427,14 @@ def store_validation_from_import(import_doc, xml_bytes: bytes, errors: list[str]
 	"""
 	file_url = import_doc.get("einvoice")
 	# Prefer the File attached to this import - file_url alone can match another doc's copy
-	file_doc = _find_attached_file(
+	file_row = _find_attached_file_row(
 		file_url,
 		attached_to_doctype=import_doc.doctype,
 		attached_to_name=import_doc.name,
 		attached_to_field="einvoice",
 	)
 	# attach_files may still be pending in tests that call this directly: use the orphan.
-	if not file_doc:
-		file_doc = _find_orphan_file(file_url)
+	file_doc = frappe.get_doc("File", file_row.name) if file_row else _find_orphan_file(file_url)
 
 	einvoice_format = detect_einvoice_format(xml_bytes)
 	store_validation_result(
@@ -709,22 +705,6 @@ def _find_attached_file_row(
 
 	filters.pop("attached_to_field")
 	return frappe.db.get_value("File", filters, ["name", "content_hash", "file_name"], as_dict=True)
-
-
-def _find_attached_file(
-	file_url: str | None,
-	*,
-	attached_to_doctype: str | None,
-	attached_to_name: str | None,
-	attached_to_field: str | None = None,
-):
-	row = _find_attached_file_row(
-		file_url,
-		attached_to_doctype=attached_to_doctype,
-		attached_to_name=attached_to_name,
-		attached_to_field=attached_to_field,
-	)
-	return frappe.get_doc("File", row.name) if row else None
 
 
 def _find_orphan_file(file_url: str | None):

@@ -9,20 +9,6 @@ from lxml import objectify
 from eu_einvoice.saxon import get_saxon_version, transform_to_string
 from eu_einvoice.utils import EInvoiceProfile
 
-# Re-export for callers / tests that still import from schematron
-__all__ = [
-	"PROFILE_TO_XSL",
-	"codedb_files_for_profile",
-	"extract_failed_asserts",
-	"get_errors_from_stylesheet",
-	"get_ruleset_hash",
-	"get_saxon_version",
-	"get_validation_errors",
-	"get_validation_report",
-	"get_validator_version",
-	"stylesheets_for_profile",
-]
-
 SCHEMATRON_DIR = Path(__file__).parent
 
 # Bundled stylesheet file names. Exact ruleset pins live in README.md and in

@@ -27,11 +27,11 @@ from eu_einvoice.european_e_invoice.protocol import (
 	store_validation_result,
 	validate_protocol_for_file,
 )
+from eu_einvoice.saxon import get_saxon_version
 from eu_einvoice.schematron import (
 	_ruleset_hash_for_profile_key,
 	codedb_files_for_profile,
 	get_ruleset_hash,
-	get_saxon_version,
 	get_validation_errors,
 	get_validator_version,
 )
