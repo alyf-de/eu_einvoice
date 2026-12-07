@@ -1,11 +1,13 @@
 # Copyright (c) 2026, ALYF GmbH and Contributors
 # See license.txt
 
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
+from pypdf import PdfWriter
 
 from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import (
 	EInvoiceImport,
@@ -515,6 +517,72 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 			enqueue.assert_called_once()
 			self.assertIn("validate_protocol_for_file", enqueue.call_args.args[0])
 			self.assertEqual(enqueue.call_args.kwargs.get("file_name"), file_name)
+
+	def _attach_and_run_job(self, pi_name: str, file_name: str, content: bytes):
+		"""Attach a file in the sidebar of a **Purchase Invoice** and run the queued job.
+
+		The File hooks run as registered; only the queue is replaced by a direct call.
+		"""
+
+		def run_now(method, **kwargs):
+			frappe.get_attr(method)(file_name=kwargs["file_name"])
+
+		with patch("eu_einvoice.european_e_invoice.protocol.frappe.enqueue", side_effect=run_now) as enqueue:
+			file_doc = frappe.get_doc(
+				{
+					"doctype": "File",
+					"file_name": file_name,
+					"content": content,
+					"is_private": 1,
+					"attached_to_doctype": "Purchase Invoice",
+					"attached_to_name": pi_name,
+				}
+			).insert(ignore_permissions=True)
+			enqueue.assert_called_once()
+
+		return frappe.get_doc("E Invoice Protocol", {"file": file_doc.name})
+
+	def test_xml_attached_to_purchase_invoice_gets_valid_protocol(self):
+		pi = self._make_draft_purchase_invoice().insert(ignore_permissions=True)
+		self.addCleanup(lambda: frappe.delete_doc("Purchase Invoice", pi.name, force=True))
+
+		protocol = self._attach_and_run_job(pi.name, "attached-einvoice.xml", CII_FIXTURE.read_bytes())
+
+		self.assertEqual(protocol.result, "Valid")
+		self.assertEqual(protocol.error_count, 0)
+		self.assertEqual(protocol.einvoice_format, EInvoiceFormat.CII.value)
+		self.assertEqual(protocol.invoice_profile, EInvoiceProfile.XRECHNUNG.value)
+		self.assertEqual(protocol.reference_doctype, "Purchase Invoice")
+		self.assertEqual(protocol.reference_name, pi.name)
+		self.assertEqual(protocol.company, pi.company)
+
+	def test_pdf_with_embedded_xml_gets_valid_protocol(self):
+		pi = self._make_draft_purchase_invoice().insert(ignore_permissions=True)
+		self.addCleanup(lambda: frappe.delete_doc("Purchase Invoice", pi.name, force=True))
+
+		writer = PdfWriter()
+		writer.add_blank_page(width=200, height=200)
+		writer.add_attachment("factur-x.xml", CII_FIXTURE.read_bytes())
+		pdf = BytesIO()
+		writer.write(pdf)
+
+		protocol = self._attach_and_run_job(pi.name, "attached-einvoice.pdf", pdf.getvalue())
+
+		self.assertEqual(protocol.result, "Valid")
+		self.assertEqual(protocol.invoice_profile, EInvoiceProfile.XRECHNUNG.value)
+		self.assertEqual(protocol.reference_name, pi.name)
+
+	def test_pdf_without_embedded_xml_gets_no_protocol(self):
+		pi = self._make_draft_purchase_invoice().insert(ignore_permissions=True)
+		self.addCleanup(lambda: frappe.delete_doc("Purchase Invoice", pi.name, force=True))
+
+		writer = PdfWriter()
+		writer.add_blank_page(width=200, height=200)
+		pdf = BytesIO()
+		writer.write(pdf)
+
+		with self.assertRaises(frappe.DoesNotExistError):
+			self._attach_and_run_job(pi.name, "plain.pdf", pdf.getvalue())
 
 	def test_parent_attach_hook_skips_when_attach_unchanged(self):
 		file_name = self._make_xml_file()
