@@ -48,14 +48,6 @@ UNSUPPORTED_XML = b"""<?xml version="1.0" encoding="UTF-8"?>
 
 
 class TestEInvoiceProtocol(IntegrationTestCase):
-	def setUp(self):
-		super().setUp()
-		frappe.db.delete("E Invoice Protocol")
-
-	def tearDown(self):
-		frappe.db.delete("E Invoice Protocol")
-		super().tearDown()
-
 	def _make_file(
 		self,
 		*,

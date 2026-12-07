@@ -33,11 +33,9 @@ class TestEInvoiceViewer(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
 		frappe.set_user("Administrator")
-		frappe.db.delete("E Invoice Protocol")
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
-		frappe.db.delete("E Invoice Protocol")
 		super().tearDown()
 
 	def _make_private_xml_file(self) -> str:
