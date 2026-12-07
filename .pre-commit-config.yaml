@@ -10,7 +10,8 @@ repos:
     hooks:
       - id: trailing-whitespace
         files: "eu_einvoice.*"
-        exclude: ".*json$|.*txt$|.*csv|.*md|.*svg"
+        # Keep the vendored KoSIT visualization byte-identical to upstream.
+        exclude: ".*json$|.*txt$|.*csv|.*md|.*svg|eu_einvoice/visualization/"
       - id: check-yaml
       - id: check-merge-conflict
       - id: check-ast
@@ -35,6 +36,7 @@ repos:
         types_or: [javascript, vue, scss]
         # Ignore any files that might contain jinja / bundles
         exclude: |
+<<<<<<< HEAD
             (?x)^(
                 eu_einvoice/public/dist/.*|
                 .*node_modules.*|
@@ -43,6 +45,16 @@ repos:
                 eu_einvoice/public/js/lib/.*
             )$
 
+=======
+          (?x)^(
+              eu_einvoice/public/dist/.*|
+              .*node_modules.*|
+              .*boilerplate.*|
+              eu_einvoice/templates/includes/.*|
+              eu_einvoice/public/js/lib/.*|
+              eu_einvoice/visualization/.*
+          )$
+>>>>>>> ff888d5 (chore: vendor the KoSIT XRechnung visualization (#394))
 
   - repo: https://github.com/pre-commit/mirrors-eslint
     rev: v8.44.0
@@ -52,6 +64,7 @@ repos:
         args: ['--quiet']
         # Ignore any files that might contain jinja / bundles
         exclude: |
+<<<<<<< HEAD
             (?x)^(
                 eu_einvoice/public/dist/.*|
                 cypress/.*|
@@ -60,6 +73,17 @@ repos:
                 eu_einvoice/templates/includes/.*|
                 eu_einvoice/public/js/lib/.*
             )$
+=======
+          (?x)^(
+              eu_einvoice/public/dist/.*|
+              cypress/.*|
+              .*node_modules.*|
+              .*boilerplate.*|
+              eu_einvoice/templates/includes/.*|
+              eu_einvoice/public/js/lib/.*|
+              eu_einvoice/visualization/.*
+          )$
+>>>>>>> ff888d5 (chore: vendor the KoSIT XRechnung visualization (#394))
 
   - repo: https://github.com/alessandrojcm/commitlint-pre-commit-hook
     rev: v9.22.0
