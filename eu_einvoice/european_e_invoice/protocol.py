@@ -226,14 +226,14 @@ def validate_protocol_for_file(file_name: str):
 	"""Create or update the protocol for this File and run Schematron once."""
 	try:
 		_validate_protocol_for_file(file_name)
-	except Exception as exc:
+	except Exception:
 		frappe.log_error(
 			title="E Invoice protocol validation",
 			reference_doctype="File",
 			reference_name=file_name,
 		)
 		# Keep a visible, retryable row for Accounts when the job itself fails.
-		_record_protocol_job_error(file_name, exc)
+		_record_protocol_job_error(file_name)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -510,8 +510,11 @@ def _protocol_matches_file_content(protocol, file_doc) -> bool:
 	return bool(stored and current and stored == current)
 
 
-def _record_protocol_job_error(file_name: str, exc: BaseException):
-	"""Persist *Result* "Error" so Accounts see the failed job and can retry."""
+def _record_protocol_job_error(file_name: str):
+	"""Persist *Result* "Error" so Accounts see the failed job and can retry.
+
+	The exception text stays in the Error Log: it can hold server paths.
+	"""
 	try:
 		file_doc = frappe.get_doc("File", file_name)
 		if file_doc.is_folder or file_doc.is_remote_file:
@@ -522,7 +525,7 @@ def _record_protocol_job_error(file_name: str, exc: BaseException):
 		if file_doc.attached_to_doctype == "E Invoice Import" and _is_import_einvoice_file(file_doc):
 			return
 
-		reason = _("Validation job failed: {0}").format(str(exc) or exc.__class__.__name__)
+		reason = _("Validation job failed. See Error Log for details.")
 		protocol = _find_protocol_for_file(file_name)
 		if not protocol:
 			protocol = frappe.new_doc("E Invoice Protocol")

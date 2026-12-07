@@ -118,7 +118,7 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 			"E Invoice Protocol", frappe.db.get_value("E Invoice Protocol", {"file": file_name}, "name")
 		)
 		self.assertEqual(protocol.result, "Error")
-		self.assertIn("missing blob", protocol.validation_errors or "")
+		self.assertNotIn("missing blob", protocol.validation_errors)
 
 	def test_get_xml_bytes_reads_public_file(self):
 		file_name = self._make_xml_file(is_private=0, file_name="public-import.xml")
@@ -822,7 +822,7 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		)
 		with patch(
 			"eu_einvoice.european_e_invoice.protocol.get_validation_errors",
-			side_effect=RuntimeError("saxon blew up"),
+			side_effect=RuntimeError("/srv/app/rules/validation.xsl: saxon blew up"),
 		):
 			validate_protocol_for_file(file_name)
 
@@ -830,7 +830,10 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 			"E Invoice Protocol", frappe.db.get_value("E Invoice Protocol", {"file": file_name}, "name")
 		)
 		self.assertEqual(protocol.result, "Error")
-		self.assertIn("saxon blew up", protocol.validation_errors or "")
+		# Exception text can hold server paths; it belongs in the Error Log only.
+		self.assertTrue(protocol.validation_errors)
+		self.assertNotIn("/srv/app", protocol.validation_errors)
+		self.assertNotIn("saxon blew up", protocol.validation_errors)
 		self.assertEqual(protocol.error_count, 1)
 
 	def test_error_protocol_refreshes_reference_and_company_on_retry(self):
@@ -887,7 +890,6 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		self.assertEqual(protocol.reference_doctype, "E Invoice Import")
 		self.assertEqual(protocol.reference_name, import_b.name)
 		self.assertEqual(protocol.company, company_b)
-		self.assertIn("second fail", protocol.validation_errors or "")
 
 	def test_error_result_reenqueues_on_reattach(self):
 		file_name = self._make_xml_file(
