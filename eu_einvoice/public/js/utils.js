@@ -52,6 +52,8 @@ eu_einvoice.viewer = {
 			title: __("E-Invoice Viewer"),
 			size: "extra-large",
 		});
+		// Drop the iframe (it holds the full HTML) once the dialog is closed.
+		dialog.on("hidden", () => dialog.$wrapper.remove());
 		if (protocol) {
 			dialog.set_primary_action(__("Open Protocol"), () => {
 				dialog.hide();
