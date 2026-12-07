@@ -147,13 +147,7 @@ def _flush_import_protocol_payload(doc):
 	doc.flags.einvoice_protocol_payload = None
 
 	if payload.get("failed"):
-		file_row = _find_attached_file_row(
-			doc.einvoice,
-			attached_to_doctype=doc.doctype,
-			attached_to_name=doc.name,
-			attached_to_field="einvoice",
-		)
-		_record_protocol_job_error(file_row.name)
+		_record_protocol_job_error(_import_einvoice_file_name(doc))
 		return
 
 	store_validation_from_import(doc, payload["xml_bytes"], payload["errors"], payload["warnings"])
@@ -343,8 +337,7 @@ def _validate_protocol_for_file(file_name: str):
 
 def store_validation_result(
 	*,
-	file_doc=None,
-	file_url: str | None = None,
+	file_doc,
 	xml_bytes: bytes,
 	einvoice_format: str | None,
 	invoice_profile: str | None,
@@ -354,31 +347,8 @@ def store_validation_result(
 	reference_name: str | None = None,
 ):
 	"""Persist Schematron results onto this File's protocol (create or update)."""
-	file_name = None
-	attached_doctype = reference_doctype
-	attached_name = reference_name
-	display_name = None
-	content_hash = None
-
-	if file_doc:
-		file_name = file_doc.name
-		display_name = file_doc.file_name
-		content_hash = file_doc.content_hash
-		attached_doctype = attached_doctype or file_doc.attached_to_doctype
-		attached_name = attached_name or file_doc.attached_to_name
-	elif file_url:
-		# file_url is not unique (attachment copies reuse it) - only resolve via reference
-		file_row = _find_attached_file_row(
-			file_url,
-			attached_to_doctype=attached_doctype,
-			attached_to_name=attached_name,
-		)
-		if file_row:
-			file_name = file_row.name
-			content_hash = file_row.content_hash
-			display_name = file_row.file_name
-		else:
-			display_name = Path(file_url).name
+	attached_doctype = reference_doctype or file_doc.attached_to_doctype
+	attached_name = reference_name or file_doc.attached_to_name
 
 	file_hash = _sha256(xml_bytes)
 	ruleset_hash = get_ruleset_hash(invoice_profile) if invoice_profile else ""
@@ -399,9 +369,9 @@ def store_validation_result(
 		"validation_timestamp": now_datetime(),
 		"einvoice_format": einvoice_format,
 		"invoice_profile": invoice_profile,
-		"file": file_name,
-		"file_name": display_name,
-		"content_hash": content_hash,
+		"file": file_doc.name,
+		"file_name": file_doc.file_name,
+		"content_hash": file_doc.content_hash,
 		"file_hash": file_hash,
 		"ruleset_hash": ruleset_hash,
 		"reference_doctype": attached_doctype,
@@ -416,7 +386,7 @@ def store_validation_result(
 		"validation_warnings": "\n".join(warnings) if warnings else "",
 	}
 
-	protocol = _find_protocol_for_file(file_name) if file_name else None
+	protocol = _find_protocol_for_file(file_doc.name)
 	if protocol:
 		protocol.update(values)
 		if not protocol.detection_timestamp:
@@ -437,21 +407,11 @@ def store_validation_from_import(import_doc, xml_bytes: bytes, errors: list[str]
 	Call after ``attach_files_to_document`` (parent ``on_change`` hook). Looking up
 	the File in ``before_save`` is too early: Frappe attaches owned uploads then.
 	"""
-	file_url = import_doc.get("einvoice")
-	# Prefer the File attached to this import - file_url alone can match another doc's copy
-	file_row = _find_attached_file_row(
-		file_url,
-		attached_to_doctype=import_doc.doctype,
-		attached_to_name=import_doc.name,
-		attached_to_field="einvoice",
-	)
-	# attach_files may still be pending in tests that call this directly: use the orphan.
-	file_doc = frappe.get_doc("File", file_row.name) if file_row else _find_orphan_file(file_url)
+	file_doc = frappe.get_doc("File", _import_einvoice_file_name(import_doc))
 
 	einvoice_format = detect_einvoice_format(xml_bytes)
 	store_validation_result(
 		file_doc=file_doc,
-		file_url=file_url,
 		xml_bytes=xml_bytes,
 		einvoice_format=einvoice_format.value if einvoice_format else None,
 		invoice_profile=import_doc.get("profile"),
@@ -685,53 +645,21 @@ def _insert_protocol_doc(doc):
 		raise
 
 
-def _find_attached_file_row(
-	file_url: str | None,
-	*,
-	attached_to_doctype: str | None,
-	attached_to_name: str | None,
-	attached_to_field: str | None = None,
-):
-	"""Return File name/content_hash/file_name for this URL on the given document.
+def _import_einvoice_file_name(import_doc) -> str | None:
+	"""The **File** behind *E Invoice* (`einvoice`) on this import.
 
 	``file_url`` is not unique: Frappe's ``create_attachment_copy`` reuses the URL on a
-	new File row. Never pick an arbitrary same-URL File belonging to another document.
+	new File row. Never pick a same-URL File that belongs to another document.
 	"""
-	if not file_url or not attached_to_doctype or not attached_to_name:
-		return None
-
 	filters = {
-		"file_url": file_url,
-		"attached_to_doctype": attached_to_doctype,
-		"attached_to_name": attached_to_name,
+		"file_url": import_doc.einvoice,
+		"attached_to_doctype": import_doc.doctype,
+		"attached_to_name": import_doc.name,
 	}
-	if attached_to_field:
-		filters["attached_to_field"] = attached_to_field
-
-	row = frappe.db.get_value("File", filters, ["name", "content_hash", "file_name"], as_dict=True)
-	if row or not attached_to_field:
-		return row
-
-	filters.pop("attached_to_field")
-	return frappe.db.get_value("File", filters, ["name", "content_hash", "file_name"], as_dict=True)
-
-
-def _find_orphan_file(file_url: str | None):
-	"""Owned unattached File for this URL (same filters as Frappe attach_files)."""
-	if not file_url:
-		return None
-	name = frappe.db.get_value(
-		"File",
-		{
-			"file_url": file_url,
-			"attached_to_doctype": ["is", "not set"],
-			"attached_to_name": ["is", "not set"],
-			"attached_to_field": ["is", "not set"],
-			"owner": frappe.session.user,
-		},
-		"name",
+	# A file attached in the sidebar first has no attached_to_field.
+	return frappe.db.get_value("File", {**filters, "attached_to_field": "einvoice"}) or frappe.db.get_value(
+		"File", filters
 	)
-	return frappe.get_doc("File", name) if name else None
 
 
 def _sha256(data: bytes) -> str:
