@@ -243,6 +243,26 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		validate_protocol_for_file(file_name)
 		self.assertFalse(frappe.db.exists("E Invoice Protocol", {"file": file_name}))
 
+	def test_protocol_is_deleted_when_content_is_no_longer_an_einvoice(self):
+		# Unique bytes: this test rewrites the stored file, which must not be a shared blob.
+		unique = frappe.generate_hash(length=10)
+		file_name = self._make_file(
+			content=CII_FIXTURE.read_bytes() + f"<!-- {unique} -->".encode(),
+			file_name=f"replaced-content-{unique}.xml",
+			attached_to_doctype="Purchase Invoice",
+			attached_to_name="PINV-REPLACED",
+		)
+		validate_protocol_for_file(file_name)
+		self.assertTrue(frappe.db.exists("E Invoice Protocol", {"file": file_name}))
+
+		# Same File name, content replaced by something that is not an e-invoice.
+		file_doc = frappe.get_doc("File", file_name)
+		Path(file_doc.get_full_path()).write_bytes(UNSUPPORTED_XML)
+		frappe.db.set_value("File", file_name, "content_hash", "deadbeef" * 8, update_modified=False)
+
+		validate_protocol_for_file(file_name)
+		self.assertFalse(frappe.db.exists("E Invoice Protocol", {"file": file_name}))
+
 	def test_ubl_is_unsupported(self):
 		file_name = self._make_file(
 			content=UBL_FIXTURE.read_bytes(),

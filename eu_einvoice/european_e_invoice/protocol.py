@@ -268,15 +268,16 @@ def retry_protocol_validation(protocol_name: str) -> dict:
 def _validate_protocol_for_file(file_name: str):
 	file_doc = frappe.get_doc("File", file_name)
 
-	xml_bytes = _read_xml_bytes_quiet(file_doc)
-	if not xml_bytes:
-		return
-
-	einvoice_format = detect_einvoice_format(xml_bytes)
-	if not einvoice_format:
-		return
-
 	protocol = _find_protocol_for_file(file_name)
+
+	xml_bytes = _read_xml_bytes_quiet(file_doc)
+	einvoice_format = detect_einvoice_format(xml_bytes) if xml_bytes else None
+	if not einvoice_format:
+		# The content is not (or no longer) an e-invoice: an older result must not stay.
+		if protocol:
+			frappe.delete_doc("E Invoice Protocol", protocol.name, ignore_permissions=True)
+		return
+
 	if protocol and _protocol_matches_file_content(protocol, file_doc):
 		_update_protocol_reference(protocol, file_doc)
 		return
