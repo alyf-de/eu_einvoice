@@ -606,17 +606,26 @@ def get_xml_bytes(einvoice: str) -> bytes:
 
 
 def _file_doc_by_url(file_url: str):
-	"""Resolve ``file_url`` to a **File** with an exact-case URL match.
+	"""Resolve ``file_url`` to a **File** the current user may read.
 
 	MariaDB collations compare ``file_url`` without case, but legacy filesystem
 	storage is case-sensitive. ``Invoice.xml`` and ``invoice.xml`` can be different
-	blobs; pick only the row whose URL matches exactly.
+	blobs; consider only rows whose URL matches exactly.
+
+	Several **File** rows can share one URL (identical content). The *E Invoice*
+	field accepts any URL, so require read permission on one of them.
 	"""
 	rows = frappe.get_all("File", filters={"file_url": file_url}, fields=["name", "file_url"])
-	for row in rows:
-		if row.file_url == file_url:
-			return frappe.get_doc("File", row.name)
-	return None
+	file_names = [row.name for row in rows if row.file_url == file_url]
+	if not file_names:
+		return None
+
+	for file_name in file_names:
+		file_doc = frappe.get_doc("File", file_name)
+		if file_doc.has_permission("read"):
+			return file_doc
+
+	frappe.throw(_("No permission to access this file."), frappe.PermissionError)
 
 
 def xml_bytes_from_file_doc(file_doc) -> bytes:

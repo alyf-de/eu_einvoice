@@ -125,6 +125,33 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		file_doc = frappe.get_doc("File", file_name)
 		self.assertEqual(get_xml_bytes(file_doc.file_url), CII_FIXTURE.read_bytes())
 
+	def test_get_xml_bytes_requires_file_read_permission(self):
+		"""A private File of another user must not be readable through its URL."""
+		user = "einvoice-import-reader@example.com"
+		if not frappe.db.exists("User", user):
+			frappe.get_doc(
+				{
+					"doctype": "User",
+					"email": user,
+					"first_name": "Import Reader",
+					"send_welcome_email": 0,
+					"roles": [{"role": "Purchase User"}],
+				}
+			).insert(ignore_permissions=True)
+
+		unique_xml = CII_FIXTURE.read_bytes() + f"<!-- {frappe.generate_hash()} -->".encode()
+		foreign_file = self._make_file(content=unique_xml, file_name=f"{frappe.generate_hash()}.xml")
+		file_url = frappe.db.get_value("File", foreign_file, "file_url")
+
+		frappe.set_user(user)
+		self.addCleanup(frappe.set_user, "Administrator")
+		with self.assertRaises(frappe.PermissionError):
+			get_xml_bytes(file_url)
+
+		# Same URL, but now one of the File rows belongs to the caller.
+		frappe.db.set_value("File", foreign_file, "owner", user)
+		self.assertEqual(get_xml_bytes(file_url), unique_xml)
+
 	def test_get_xml_bytes_uses_exact_case_file_url(self):
 		"""Case-insensitive DB match must not read a different private invoice blob."""
 		wanted = self._make_file(
