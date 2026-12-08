@@ -472,15 +472,10 @@ class IntegrationTestSalesInvoiceAttachments(IntegrationTestCase):
 
 		self.assertEqual(amended_invoice.einvoice_attachments, [])
 
-	def test_patch_moves_legacy_embedded_document_to_table(self):
+	def set_legacy_embedded_document(self, sales_invoice, file_url: str) -> None:
+		"""Create the state before the patch: the single attach field exists and has a value."""
 		from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 
-		from eu_einvoice.patches.migrate_embedded_document_to_table import execute
-
-		# Creating the field commits. Commit its deletion too, after the other cleanups ran.
-		self.addCleanup(frappe.db.commit)
-
-		# State before the patch: the single attach field still exists and has a value
 		create_custom_field(
 			"Sales Invoice",
 			{
@@ -490,6 +485,14 @@ class IntegrationTestSalesInvoiceAttachments(IntegrationTestCase):
 				"insert_after": "einvoice_profile",
 			},
 		)
+		frappe.db.set_value("Sales Invoice", sales_invoice.name, "einvoice_embedded_document", file_url)
+
+	def test_patch_moves_legacy_embedded_document_to_table(self):
+		from eu_einvoice.patches.migrate_embedded_document_to_table import execute
+
+		# Creating the legacy field commits. Commit its deletion too, after the other cleanups ran.
+		self.addCleanup(frappe.db.commit)
+
 		annex_file = create_embed_test_annex_file(
 			file_name=f"legacy-{frappe.generate_hash(length=8)}.png",
 		)
@@ -497,9 +500,7 @@ class IntegrationTestSalesInvoiceAttachments(IntegrationTestCase):
 		sales_invoice = ensure_embed_test_sales_invoice()
 		self.addCleanup(delete_embed_test_sales_invoice, sales_invoice.name)
 		attach_embed_test_annex_file_to_sales_invoice(annex_file, sales_invoice)
-		frappe.db.set_value(
-			"Sales Invoice", sales_invoice.name, "einvoice_embedded_document", annex_file.file_url
-		)
+		self.set_legacy_embedded_document(sales_invoice, annex_file.file_url)
 
 		execute()
 		execute()  # a second run must not add the row again
@@ -508,3 +509,24 @@ class IntegrationTestSalesInvoiceAttachments(IntegrationTestCase):
 		self.assertEqual([row.file for row in sales_invoice.einvoice_attachments], [annex_file.name])
 		self.assertEqual(sales_invoice.einvoice_attachments[0].file_name, annex_file.file_name)
 		self.assertFalse(frappe.db.exists("Custom Field", "Sales Invoice-einvoice_embedded_document"))
+
+	def test_patch_attaches_file_that_is_not_attached_to_the_invoice(self):
+		from eu_einvoice.patches.migrate_embedded_document_to_table import execute
+
+		# Creating the legacy field commits. Commit its deletion too, after the other cleanups ran.
+		self.addCleanup(frappe.db.commit)
+
+		unattached_file = create_embed_test_annex_file(
+			file_name=f"legacy-unattached-{frappe.generate_hash(length=8)}.png",
+		)
+		self.addCleanup(delete_embed_test_annex_file, unattached_file.name)
+		sales_invoice = ensure_embed_test_sales_invoice()
+		self.addCleanup(delete_embed_test_sales_invoice, sales_invoice.name)
+		self.set_legacy_embedded_document(sales_invoice, unattached_file.file_url)
+
+		execute()
+
+		sales_invoice.reload()
+		self.assertEqual(len(sales_invoice.einvoice_attachments), 1)
+		# The embedded File must be attached to the invoice, else validation rejects the row
+		get_embed_attachments(sales_invoice)

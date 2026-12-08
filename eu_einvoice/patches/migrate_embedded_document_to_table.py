@@ -30,7 +30,7 @@ def execute():
 
 	if skipped:
 		frappe.log_error(
-			title="Embedded documents without a File attached to the Sales Invoice were not migrated",
+			title="Embedded documents without a File record were not migrated",
 			message="\n".join(skipped),
 		)
 
@@ -41,7 +41,11 @@ def execute():
 
 
 def get_file_of_invoice(invoice_name: str, file_url: str):
-	"""Return the File with `file_url` that is attached to the invoice, preferably via the legacy field."""
+	"""Return the File with `file_url` that is attached to the invoice, preferably via the legacy field.
+
+	The former code embedded any File with this URL. If none is attached to the invoice,
+	attach a new File record for the same URL, as Frappe does for a value in an Attach field.
+	"""
 	files = frappe.get_all(
 		"File",
 		filters={
@@ -54,7 +58,19 @@ def get_file_of_invoice(invoice_name: str, file_url: str):
 	)
 	files_of_legacy_field = [file for file in files if file.attached_to_field == LEGACY_FIELD]
 	candidates = files_of_legacy_field or files
-	return candidates[0] if candidates else None
+	if candidates:
+		return candidates[0]
+
+	if not frappe.db.exists("File", {"file_url": file_url}):
+		return None
+
+	file = frappe.new_doc("File")
+	file.file_url = file_url
+	file.attached_to_doctype = "Sales Invoice"
+	file.attached_to_name = invoice_name
+	file.folder = "Home/Attachments"
+	file.insert(ignore_permissions=True)
+	return file
 
 
 def add_attachment_row(invoice_name: str, file) -> None:
