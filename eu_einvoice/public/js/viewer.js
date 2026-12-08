@@ -135,7 +135,7 @@ eu_einvoice.viewer = {
 				return;
 			}
 			const $row = frm.attachments.parent
-				.find(`.attachment-row a.attachment-icon[href$="/file/${attachment.name}"]`)
+				.find(`.attachment-row a[href$="/file/${attachment.name}"]`)
 				.closest(".attachment-row");
 			if (!$row.length || $row.find(".eu-einvoice-view-btn").length) {
 				return;
