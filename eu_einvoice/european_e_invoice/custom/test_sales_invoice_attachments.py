@@ -739,3 +739,27 @@ class IntegrationTestSalesInvoiceAttachments(IntegrationTestCase):
 		refs = generator.doc.trade.agreement.additional_references.children
 		self.assertEqual(len(refs), 1)
 		self.assertEqual(refs[0].issuer_assigned_id._text, annex_file.name)
+
+	def test_amended_invoice_does_not_copy_table_attachments(self):
+		set_multi_attachment_embed_enabled(True)
+
+		annex_file = create_embed_test_annex_file(
+			file_name=f"amend-{frappe.generate_hash(length=8)}.png",
+		)
+		self.addCleanup(delete_embed_test_annex_file, annex_file.name)
+
+		sales_invoice = ensure_embed_test_sales_invoice()
+		self.addCleanup(delete_embed_test_sales_invoice, sales_invoice.name)
+		attach_embed_test_annex_file_to_sales_invoice(annex_file, sales_invoice)
+		append_attachment_rows(sales_invoice, [{"file": annex_file.name}])
+		sales_invoice.submit()
+		sales_invoice.cancel()
+
+		# Desk honours no_copy on amend; the server-side copy ignores it by default
+		amended_invoice = frappe.copy_doc(sales_invoice, ignore_no_copy=False)
+		amended_invoice.amended_from = sales_invoice.name
+		amended_invoice.docstatus = 0
+		amended_invoice.save(ignore_permissions=True)
+		self.addCleanup(delete_embed_test_sales_invoice, amended_invoice.name)
+
+		self.assertEqual(amended_invoice.einvoice_attachments, [])

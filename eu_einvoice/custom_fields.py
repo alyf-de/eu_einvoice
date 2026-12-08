@@ -186,6 +186,7 @@ def get_custom_fields():
 				"fieldtype": "Table",
 				"options": "E Invoice Attachment Row",
 				"depends_on": "einvoice_profile",
+				"no_copy": 1,
 				"description": _("Additional supporting documents to embed in the e-invoice file."),
 				**table_embed_field_visibility_properties(),
 			},
