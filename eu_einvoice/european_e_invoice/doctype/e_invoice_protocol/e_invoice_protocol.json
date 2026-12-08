@@ -30,7 +30,6 @@
   "column_break_val",
   "error_count",
   "warning_count",
-  "message_count",
   "errors_section",
   "validation_errors",
   "validation_warnings"
@@ -195,13 +194,6 @@
    "read_only": 1
   },
   {
-   "default": "0",
-   "fieldname": "message_count",
-   "fieldtype": "Int",
-   "label": "Message Count",
-   "read_only": 1
-  },
-  {
    "fieldname": "errors_section",
    "fieldtype": "Section Break",
    "label": "Messages"
@@ -222,7 +214,7 @@
  ],
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-08 05:57:12.873508",
+ "modified": "2026-12-08 05:57:22.147518",
  "modified_by": "Administrator",
  "module": "European e-Invoice",
  "name": "E Invoice Protocol",

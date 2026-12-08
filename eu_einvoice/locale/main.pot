@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: European e-Invoice VERSION\n"
 "Report-Msgid-Bugs-To: hallo@alyf.de\n"
-"POT-Creation-Date: 2026-12-08 01:09+0053\n"
-"PO-Revision-Date: 2026-12-08 01:09+0053\n"
+"POT-Creation-Date: 2026-12-08 01:27+0053\n"
+"PO-Revision-Date: 2026-12-08 01:27+0053\n"
 "Last-Translator: hallo@alyf.de\n"
 "Language-Team: hallo@alyf.de\n"
 "MIME-Version: 1.0\n"
@@ -176,7 +176,7 @@ msgstr ""
 msgid "Cannot validate E Invoice schematron."
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/protocol.py:247
+#: eu_einvoice/european_e_invoice/protocol.py:250
 msgid "Cannot validate a folder or remote file."
 msgstr ""
 
@@ -223,7 +223,7 @@ msgstr ""
 
 #. Label of the detection_timestamp (Datetime) field in DocType 'E Invoice
 #. Protocol'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:56
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:55
 msgid "Detection Timestamp"
 msgstr ""
 
@@ -242,7 +242,7 @@ msgid "Due Payable"
 msgstr ""
 
 #. Label of the einvoice_format (Data) field in DocType 'E Invoice Protocol'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:74
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:73
 msgid "E Invoice Format"
 msgstr ""
 
@@ -283,7 +283,7 @@ msgstr ""
 
 #. Name of a DocType
 #. Label of a Workspace Sidebar Item
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:228
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:220
 #: eu_einvoice/workspace_sidebar/e_invoicing.json:27
 msgid "E Invoice Protocol"
 msgstr ""
@@ -330,7 +330,7 @@ msgid "E-Invoicing"
 msgstr ""
 
 #: eu_einvoice/european_e_invoice/einvoice.py:85
-#: eu_einvoice/european_e_invoice/protocol.py:250
+#: eu_einvoice/european_e_invoice/protocol.py:253
 #, python-brace-format
 msgid "E-invoices are not supported for {0}"
 msgstr ""
@@ -350,7 +350,7 @@ msgid "Embedded Document"
 msgstr ""
 
 #. Label of the error_count (Int) field in DocType 'E Invoice Protocol'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:180
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:186
 msgid "Error Count"
 msgstr ""
 
@@ -402,7 +402,7 @@ msgid "Invoice ID"
 msgstr ""
 
 #. Label of the invoice_profile (Data) field in DocType 'E Invoice Protocol'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:80
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:79
 msgid "Invoice Profile"
 msgstr ""
 
@@ -427,13 +427,8 @@ msgstr ""
 
 #. Description of the 'Content Hash' (Data) field in DocType 'E Invoice
 #. Protocol'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:108
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:107
 msgid "MD5 of the stored blob"
-msgstr ""
-
-#. Label of the message_count (Int) field in DocType 'E Invoice Protocol'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:194
-msgid "Message Count"
 msgstr ""
 
 #. Label of the monetary_summation_section (Section Break) field in DocType 'E
@@ -537,18 +532,18 @@ msgid "Retry Validation"
 msgstr ""
 
 #. Label of the ruleset_hash (Data) field in DocType 'E Invoice Protocol'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:219
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:125
 msgid "Ruleset Hash"
 msgstr ""
 
 #. Description of the 'Ruleset Hash' (Data) field in DocType 'E Invoice
 #. Protocol'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:216
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:122
 msgid "SHA-256 of the Schematron stylesheet(s) and Factur-X code lists used for this result."
 msgstr ""
 
 #. Description of the 'XML Hash' (Data) field in DocType 'E Invoice Protocol'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:116
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:115
 msgid "SHA-256 of the XML bytes that were validated (extracted from PDF when applicable)."
 msgstr ""
 
@@ -664,7 +659,7 @@ msgstr ""
 msgid "This e-invoice is too large to be visualized."
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/protocol.py:243
+#: eu_einvoice/european_e_invoice/protocol.py:246
 msgid "This protocol has no linked File."
 msgstr ""
 
@@ -683,7 +678,7 @@ msgid "Unit Code"
 msgstr ""
 
 #. Option for the 'Result' (Select) field in DocType 'E Invoice Protocol'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:49
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:48
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol_list.js:14
 msgid "Unsupported"
 msgstr ""
@@ -732,7 +727,7 @@ msgstr ""
 
 #. Label of the validator_section (Section Break) field in DocType 'E Invoice
 #. Protocol'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:158
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:164
 msgid "Validation"
 msgstr ""
 
@@ -746,13 +741,13 @@ msgstr ""
 #. Label of the validation_errors (Text) field in DocType 'E Invoice Protocol'
 #: eu_einvoice/custom_fields.py:185
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:325
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:205
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:204
 msgid "Validation Errors"
 msgstr ""
 
 #. Label of the validation_timestamp (Datetime) field in DocType 'E Invoice
 #. Protocol'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:63
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:62
 msgid "Validation Timestamp"
 msgstr ""
 
@@ -761,11 +756,11 @@ msgstr ""
 #. Protocol'
 #: eu_einvoice/custom_fields.py:195
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:465
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:212
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:211
 msgid "Validation Warnings"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/protocol.py:499
+#: eu_einvoice/european_e_invoice/protocol.py:500
 msgid "Validation job failed. See Error Log for details."
 msgstr ""
 
@@ -774,12 +769,12 @@ msgid "Validation queued."
 msgstr ""
 
 #. Label of the validator (Data) field in DocType 'E Invoice Protocol'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:163
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:169
 msgid "Validator"
 msgstr ""
 
 #. Label of the validator_version (Data) field in DocType 'E Invoice Protocol'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:169
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:175
 msgid "Validator Version"
 msgstr ""
 
@@ -790,7 +785,7 @@ msgid "View e-Invoice"
 msgstr ""
 
 #. Label of the warning_count (Int) field in DocType 'E Invoice Protocol'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:187
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:193
 msgid "Warning Count"
 msgstr ""
 
@@ -803,7 +798,7 @@ msgid "Warning Message"
 msgstr ""
 
 #. Label of the file_hash (Data) field in DocType 'E Invoice Protocol'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:119
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:118
 msgid "XML Hash"
 msgstr ""
 
@@ -817,7 +812,7 @@ msgstr ""
 msgid "XML with a DOCTYPE declaration cannot be visualized."
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/protocol.py:250
+#: eu_einvoice/european_e_invoice/protocol.py:253
 msgid "this file"
 msgstr ""
 

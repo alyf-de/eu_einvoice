@@ -162,7 +162,6 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		)
 		self.assertEqual(protocol.error_count, len(errors))
 		self.assertEqual(protocol.warning_count, len(warnings))
-		self.assertEqual(protocol.message_count, len(errors) + len(warnings))
 		# The fixture passes the EN 16931 rules.
 		self.assertEqual(errors, [])
 		self.assertEqual(protocol.result, "Valid")

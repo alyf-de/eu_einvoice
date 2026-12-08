@@ -409,7 +409,6 @@ def store_validation_result(
 		"validator_version": get_validator_version(invoice_profile),
 		"error_count": len(errors),
 		"warning_count": len(warnings),
-		"message_count": len(errors) + len(warnings),
 		"validation_errors": "\n".join(errors) if errors else "",
 		"validation_warnings": "\n".join(warnings) if warnings else "",
 	}
@@ -455,7 +454,6 @@ def _mark_unsupported(protocol, einvoice_format: EInvoiceFormat):
 	protocol.validator_version = ""
 	protocol.error_count = 0
 	protocol.warning_count = 0
-	protocol.message_count = 0
 	protocol.validation_errors = ""
 	protocol.validation_warnings = ""
 
@@ -519,7 +517,6 @@ def _record_protocol_job_error(file_name: str):
 		protocol.ruleset_hash = ""
 		protocol.error_count = 1
 		protocol.warning_count = 0
-		protocol.message_count = 1
 		protocol.validation_errors = reason
 		protocol.validation_warnings = ""
 		protocol.flags.ignore_links = True

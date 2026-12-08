@@ -22,7 +22,6 @@ class EInvoiceProtocol(Document):
 		file_hash: DF.Data | None
 		file_name: DF.Data | None
 		invoice_profile: DF.Data | None
-		message_count: DF.Int
 		reference_doctype: DF.Link | None
 		reference_name: DF.DynamicLink | None
 		result: DF.Literal["Valid", "Invalid", "Unsupported", "Error"]
