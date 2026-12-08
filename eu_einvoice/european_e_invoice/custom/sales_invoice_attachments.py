@@ -214,7 +214,10 @@ def get_embed_attachments(invoice: SalesInvoice) -> list[EmbedAttachment]:
 			and ``einvoice_attachments`` is empty (migration pending or unmigratable URL with
 			no table annexes yet).
 	"""
-	if frappe.db.get_single_value("E Invoice Settings", "multi_attachment_embed_enabled"):
+	# Only Sales Invoice has the table. Other doctypes with a generator keep the legacy field.
+	has_attachment_table = frappe.get_meta(invoice.doctype).has_field("einvoice_attachments")
+	multi_embed_enabled = frappe.db.get_single_value("E Invoice Settings", "multi_attachment_embed_enabled")
+	if has_attachment_table and multi_embed_enabled:
 		# Prefer table annexes once present; only block when legacy is still the sole source.
 		if invoice.einvoice_embedded_document and not invoice.get("einvoice_attachments"):
 			frappe.throw(

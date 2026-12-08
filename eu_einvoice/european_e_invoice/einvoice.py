@@ -735,7 +735,7 @@ def validate_doc(doc, event):
 
 	settings: EInvoiceSettings = frappe.get_single("E Invoice Settings")
 
-	if settings.multi_attachment_embed_enabled:
+	if settings.multi_attachment_embed_enabled and doc.meta.has_field("einvoice_attachments"):
 		migrate_legacy_embed_to_table(doc)
 
 		if doc.get("einvoice_attachments"):

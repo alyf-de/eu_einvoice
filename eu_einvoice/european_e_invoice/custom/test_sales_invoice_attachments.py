@@ -203,6 +203,20 @@ class UnitTestGetEmbedAttachments(UnitTestCase):
 							legacy_mock.assert_called_once_with(invoice)
 							table_mock.assert_not_called()
 
+	def test_get_embed_attachments_uses_legacy_field_for_doctype_without_table(self):
+		invoice = make_embed_test_invoice(
+			doctype="Purchase Invoice", einvoice_embedded_document="/files/legacy.png"
+		)
+		legacy_result = [EmbedAttachment(file="F-LEGACY", file_name="legacy.png")]
+		with (
+			patch.object(frappe.db, "get_single_value", return_value=1),
+			patch(
+				"eu_einvoice.european_e_invoice.custom.sales_invoice_attachments._get_legacy_embed_attachment",
+				return_value=legacy_result,
+			),
+		):
+			self.assertEqual(get_embed_attachments(invoice), legacy_result)
+
 	def test_get_embed_attachments_raises_when_legacy_unmigrated_and_setting_on(self):
 		legacy_invoice = make_embed_test_invoice(einvoice_embedded_document="/files/legacy.png")
 		with patch.object(frappe.db, "get_single_value", return_value=1):
