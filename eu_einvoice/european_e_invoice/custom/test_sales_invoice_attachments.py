@@ -530,3 +530,38 @@ class IntegrationTestSalesInvoiceAttachments(IntegrationTestCase):
 		self.assertEqual(len(sales_invoice.einvoice_attachments), 1)
 		# The embedded File must be attached to the invoice, else validation rejects the row
 		get_embed_attachments(sales_invoice)
+
+	def test_patch_does_not_attach_private_file_of_another_document(self):
+		from eu_einvoice.patches.migrate_embedded_document_to_table import execute
+
+		# Creating the legacy field commits. Commit its deletion too, after the other cleanups ran.
+		self.addCleanup(frappe.db.commit)
+
+		other_invoice = ensure_embed_test_sales_invoice()
+		self.addCleanup(delete_embed_test_sales_invoice, other_invoice.name)
+		private_file = frappe.new_doc("File")
+		private_file.file_name = f"legacy-private-{frappe.generate_hash(length=8)}.png"
+		private_file.is_private = 1
+		private_file.content = LOCAL_ANNEX_PNG_BYTES + b"private"
+		private_file.attached_to_doctype = other_invoice.doctype
+		private_file.attached_to_name = other_invoice.name
+		private_file.save(ignore_permissions=True)
+		self.addCleanup(delete_embed_test_annex_file, private_file.name)
+
+		sales_invoice = ensure_embed_test_sales_invoice()
+		self.addCleanup(delete_embed_test_sales_invoice, sales_invoice.name)
+		self.set_legacy_embedded_document(sales_invoice, private_file.file_url)
+
+		execute()
+
+		sales_invoice.reload()
+		self.assertEqual(sales_invoice.einvoice_attachments, [])
+		files_of_invoice = frappe.get_all(
+			"File",
+			filters={
+				"file_url": private_file.file_url,
+				"attached_to_doctype": "Sales Invoice",
+				"attached_to_name": sales_invoice.name,
+			},
+		)
+		self.assertEqual(files_of_invoice, [])

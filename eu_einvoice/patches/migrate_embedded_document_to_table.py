@@ -30,7 +30,7 @@ def execute():
 
 	if skipped:
 		frappe.log_error(
-			title="Embedded documents without a File record were not migrated",
+			title="Embedded documents without an accessible File record were not migrated",
 			message="\n".join(skipped),
 		)
 
@@ -45,6 +45,8 @@ def get_file_of_invoice(invoice_name: str, file_url: str):
 
 	The former code embedded any File with this URL. If none is attached to the invoice,
 	attach a new File record for the same URL, as Frappe does for a value in an Attach field.
+	Only a public file is attached this way. A private file of another document stays
+	unreadable for users of the invoice, and the invoice is skipped.
 	"""
 	files = frappe.get_all(
 		"File",
@@ -61,7 +63,7 @@ def get_file_of_invoice(invoice_name: str, file_url: str):
 	if candidates:
 		return candidates[0]
 
-	if not frappe.db.exists("File", {"file_url": file_url}):
+	if not frappe.db.exists("File", {"file_url": file_url, "is_private": 0}):
 		return None
 
 	file = frappe.new_doc("File")
