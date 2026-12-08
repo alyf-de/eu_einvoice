@@ -52,4 +52,9 @@ When a file has a protocol, the viewer shows the button **Open Protocol**. On th
 
 _Company_ is copied from the reference document. Thus, User Permissions for **Company** also restrict the protocols that a user can see.
 
+This is the only restriction:
+
+- Other User Permissions, for example for **Supplier**, do not restrict protocols. A user can see the protocols of all invoices of a permitted company.
+- If the reference document has no _Company_, the protocol has none. Then all users with one of the roles above can see it.
+
 A user who can read a file but not its protocol still sees the e-invoice in the viewer, without the color and without **Open Protocol**.
