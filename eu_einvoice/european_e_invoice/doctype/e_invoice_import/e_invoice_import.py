@@ -12,7 +12,6 @@ from erpnext import get_default_company
 from erpnext.edi.doctype.code_list.code_list import get_docnames_for
 from facturx import get_xml_from_pdf
 from frappe import _, _dict
-from frappe.core.doctype.file.utils import find_file_by_url
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from lxml.etree import QName, XMLParser, XMLSyntaxError, fromstring
@@ -556,10 +555,14 @@ def is_ubl_xml(root) -> bool:
 def get_xml_bytes(einvoice: str) -> bytes:
 	"""Reads the XML data from the attached XML or PDF file via the **File** content API."""
 	# Only a File with exactly this URL that the user may read.
-	file_doc = find_file_by_url(einvoice)
-	if not file_doc:
-		frappe.throw(_("File not found."))
-	return xml_bytes_from_file_doc(file_doc)
+	# The database collation ignores case, the filesystem does not.
+	file_names = frappe.get_all("File", filters={"file_url": einvoice}, pluck="name")
+	for file_name in file_names:
+		file_doc = frappe.get_doc("File", file_name)
+		if file_doc.file_url == einvoice and file_doc.is_downloadable():
+			return xml_bytes_from_file_doc(file_doc)
+
+	frappe.throw(_("File not found."))
 
 
 def xml_bytes_from_file_doc(file_doc) -> bytes:
