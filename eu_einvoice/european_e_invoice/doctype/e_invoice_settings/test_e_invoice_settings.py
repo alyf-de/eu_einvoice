@@ -420,10 +420,17 @@ class IntegrationTestEInvoiceSettings(IntegrationTestCase):
 		table_field = frappe.get_doc("Custom Field", TABLE_EMBED_CUSTOM_FIELD)
 		self.assertEqual(table_field.hidden, 0)
 
-	def test_on_update_queues_bulk_migration_when_multi_embed_enabled(self):
+	def test_multi_embed_cannot_be_disabled(self):
+		set_multi_attachment_embed_enabled(True)
+
 		settings = frappe.get_single("E Invoice Settings")
 		settings.multi_attachment_embed_enabled = 0
-		settings.save(ignore_permissions=True)
+
+		self.assertRaises(frappe.ValidationError, settings.save, ignore_permissions=True)
+
+	def test_on_update_queues_bulk_migration_when_multi_embed_enabled(self):
+		set_multi_attachment_embed_enabled(False)
+		settings = frappe.get_single("E Invoice Settings")
 
 		with patch(
 			"eu_einvoice.european_e_invoice.doctype.e_invoice_settings.e_invoice_settings.queue_bulk_migrate_legacy_embed_attachments"

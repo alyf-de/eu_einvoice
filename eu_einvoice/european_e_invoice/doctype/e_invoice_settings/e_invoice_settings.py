@@ -58,11 +58,18 @@ class EInvoiceSettings(Document):
 		if self.auto_attach_xml and self.attach_field_for_xml_file:
 			self._validate_attach_field()
 
+		was_enabled = self.get_doc_before_save().multi_attachment_embed_enabled
+		if was_enabled and not self.multi_attachment_embed_enabled:
+			frappe.throw(_("Multiple Attachment Embedding cannot be disabled again."))
+
 	def on_update(self):
 		"""Apply field exclusivity and queue legacy migration when multi-embed is enabled."""
+		if not self.has_value_changed("multi_attachment_embed_enabled"):
+			return
+
 		enabled = bool(self.multi_attachment_embed_enabled)
 		set_embed_attachment_field_exclusivity(enabled)
-		if self.has_value_changed("multi_attachment_embed_enabled") and enabled:
+		if enabled:
 			queue_bulk_migrate_legacy_embed_attachments(enqueue_after_commit=True)
 
 	def _validate_attach_field(self):
