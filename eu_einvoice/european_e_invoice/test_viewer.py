@@ -8,7 +8,7 @@ from unittest.mock import patch
 import frappe
 from erpnext.accounts.doctype.sales_invoice.test_sales_invoice import create_sales_invoice
 from frappe import _
-from frappe.tests import IntegrationTestCase
+from frappe.tests.utils import FrappeTestCase
 from pypdf import PdfWriter
 
 from eu_einvoice.european_e_invoice import viewer as viewer_module
@@ -30,7 +30,7 @@ CII_FIXTURE = (
 )
 
 
-class TestEInvoiceViewer(IntegrationTestCase):
+class TestEInvoiceViewer(FrappeTestCase):
 	def setUp(self):
 		super().setUp()
 		frappe.set_user("Administrator")

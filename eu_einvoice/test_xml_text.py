@@ -1,12 +1,12 @@
 # Copyright (c) 2026, ALYF GmbH and Contributors
 # See license.txt
 
-from frappe.tests import UnitTestCase
+from frappe.tests.utils import FrappeTestCase
 
 from eu_einvoice.xml_text import decode_xml_bytes
 
 
-class TestDecodeXmlBytes(UnitTestCase):
+class TestDecodeXmlBytes(FrappeTestCase):
 	def test_decodes_iso_8859_1_declaration(self):
 		payload = b'<?xml version="1.0" encoding="ISO-8859-1"?><root>\xe4</root>'
 		self.assertEqual(

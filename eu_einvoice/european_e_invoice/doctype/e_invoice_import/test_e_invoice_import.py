@@ -12,12 +12,8 @@ from drafthorse.models.document import Document
 from drafthorse.models.party import TaxRegistration, TradeParty
 from drafthorse.models.payment import PaymentMeans
 from drafthorse.models.tradelines import LineItem
-<<<<<<< HEAD
-from frappe.tests.utils import FrappeTestCase
-=======
 from facturx import get_xml_from_pdf
-from frappe.tests import IntegrationTestCase
->>>>>>> 2684dda (feat: e-invoice viewer (#397))
+from frappe.tests.utils import FrappeTestCase
 from lxml.etree import fromstring
 from pypdf import PdfWriter
 

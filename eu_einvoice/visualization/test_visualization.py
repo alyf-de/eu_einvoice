@@ -4,7 +4,7 @@
 import tempfile
 from pathlib import Path
 
-from frappe.tests import UnitTestCase
+from frappe.tests.utils import FrappeTestCase
 from saxonche import PySaxonProcessor
 
 from eu_einvoice import saxon as saxon_runtime
@@ -35,7 +35,7 @@ def _cii_with_xxe_note(entity_uri: str, note_text: str = "&xxe;") -> str:
 	)
 
 
-class TestVisualization(UnitTestCase):
+class TestVisualization(FrappeTestCase):
 	def test_detect_cii_and_ubl(self):
 		cii = (FIXTURES / "included-notes-bg-1-uncefact.xml").read_bytes()
 		ubl = (FIXTURES / "maxRechnung_ubl.xml").read_bytes()

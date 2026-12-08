@@ -1,13 +1,9 @@
-<<<<<<< HEAD
-from frappe.tests.utils import FrappeTestCase
-=======
 import json
 import subprocess
 import sys
 from unittest import TestCase
 
-from frappe.tests import UnitTestCase
->>>>>>> 2684dda (feat: e-invoice viewer (#397))
+from frappe.tests.utils import FrappeTestCase
 from saxonche import PySaxonApiError
 
 from eu_einvoice import saxon as saxon_runtime
@@ -54,9 +50,6 @@ SVRL_REPORT = b"""<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
-<<<<<<< HEAD
-class TestExtractFailedAsserts(FrappeTestCase):
-=======
 class TestSchematron(TestCase):
 	def test_processor_and_stylesheet_are_reused(self):
 		first = get_validation_errors(XML, EInvoiceProfile.EN16931)
@@ -141,8 +134,7 @@ print(json.dumps(results))
 """
 
 
-class TestExtractFailedAsserts(UnitTestCase):
->>>>>>> 2684dda (feat: e-invoice viewer (#397))
+class TestExtractFailedAsserts(FrappeTestCase):
 	def test_warning_flags_are_not_errors(self):
 		errors, warnings = extract_failed_asserts(SVRL_REPORT)
 
