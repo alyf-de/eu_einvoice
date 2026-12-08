@@ -601,6 +601,16 @@ def queue_bulk_migrate_legacy_embed_attachments(
 		notify_user=notify_user,
 	)
 
+	if enqueue_after_commit:
+		# `enqueue` returns no job here: it enqueues only when the transaction commits.
+		frappe.msgprint(
+			_("Migration will be queued after saving. Track progress in {0}.").format(
+				get_link_to_form("RQ Job", namespaced_job_id)
+			),
+			indicator="blue",
+		)
+		return {"job_id": namespaced_job_id, "queued": True}
+
 	if job:
 		frappe.msgprint(
 			_("Migration queued. Track progress in {0}.").format(get_link_to_form("RQ Job", job.id)),

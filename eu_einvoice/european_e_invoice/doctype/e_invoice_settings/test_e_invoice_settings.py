@@ -15,6 +15,7 @@ from eu_einvoice.european_e_invoice.custom.sales_invoice_attachments import (
 	_format_bulk_migration_summary,
 	_insert_attachment_row,
 	bulk_migrate_legacy_embed_attachments,
+	queue_bulk_migrate_legacy_embed_attachments,
 	set_embed_attachment_field_exclusivity,
 )
 from eu_einvoice.tests.helpers import (
@@ -439,6 +440,13 @@ class IntegrationTestEInvoiceSettings(IntegrationTestCase):
 			settings.save(ignore_permissions=True)
 
 		queue_mock.assert_called_once_with(enqueue_after_commit=True)
+
+	def test_queue_after_commit_reports_queued(self):
+		result = queue_bulk_migrate_legacy_embed_attachments(enqueue_after_commit=True)
+		self.addCleanup(frappe.db.after_commit.reset)
+
+		self.assertTrue(result["queued"])
+		self.assertEqual(frappe.get_message_log()[-1].indicator, "blue")
 
 	def test_bulk_migration_publishes_progress_and_completion(self):
 		set_multi_attachment_embed_enabled(True)
