@@ -18,6 +18,16 @@ def get_custom_fields():
 	)
 
 	return {
+		"File": [
+			{
+				"fieldname": "is_einvoice",
+				"label": _("Is E-Invoice"),
+				"insert_after": "file_type",
+				"fieldtype": "Check",
+				"read_only": 1,
+				"description": _("Set once when the file is uploaded."),
+			},
+		],
 		"Purchase Invoice": [
 			{
 				"fieldname": "e_invoice_import",

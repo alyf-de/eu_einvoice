@@ -37,6 +37,10 @@ frappe.ui.form.on("Sales Invoice", {
 				"_blank"
 			);
 		});
+
+		frm.page.add_menu_item(__("View e-Invoice"), () => {
+			eu_einvoice.viewer.open({ doctype: frm.doc.doctype, name: frm.doc.name });
+		});
 	},
 	toggle_einvoice_attachment_add_row(frm) {
 		if (!frm.fields_dict.einvoice_attachments) {

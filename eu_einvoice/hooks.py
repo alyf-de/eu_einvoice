@@ -25,8 +25,15 @@ required_apps = ["frappe/erpnext"]
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/eu_einvoice/css/eu_einvoice.css"
-app_include_js = ["/assets/eu_einvoice/js/utils.js", "/assets/eu_einvoice/js/queries.js"]
+app_include_css = "/assets/eu_einvoice/css/eu_einvoice.css"
+app_include_js = [
+	"/assets/eu_einvoice/js/utils.js",
+	"/assets/eu_einvoice/js/queries.js",
+	"/assets/eu_einvoice/js/viewer.js",
+]
+
+# Desk boot: DocTypes whose forms show the e-invoice viewer icon on attachments
+extend_bootinfo = "eu_einvoice.boot.boot_session"
 
 # include js, css files in header of web template
 # web_include_css = "/assets/eu_einvoice/css/eu_einvoice.css"
@@ -145,10 +152,13 @@ after_install = "eu_einvoice.install.after_install"
 # Hook on document methods and events
 
 doc_events = {
+	"File": {
+		"after_insert": "eu_einvoice.european_e_invoice.viewer.set_is_einvoice",
+	},
 	"Sales Invoice": {
 		"validate": "eu_einvoice.european_e_invoice.einvoice.validate_doc",
 		"on_submit": "eu_einvoice.european_e_invoice.einvoice.attach_xml_on_submit",
-	}
+	},
 }
 
 # E-invoice generator per doctype. Other apps can register their own doctypes here.
