@@ -111,15 +111,20 @@ eu_einvoice.viewer = {
 		}
 
 		frm.attachments.parent.find(".eu-einvoice-view-btn").remove();
-		frm.attachments.parent.find(".eu-einvoice-has-viewer").removeClass("eu-einvoice-has-viewer");
+		frm.attachments.parent
+			.find(".eu-einvoice-has-viewer")
+			.removeClass("eu-einvoice-has-viewer");
 
 		const docname = frm.doc.name;
 		const file_names = attachments.map((row) => row.name).filter(Boolean);
-		const viewable = await frappe.xcall("eu_einvoice.european_e_invoice.viewer.viewable_files", {
-			identifiers: file_names,
-			attached_to_doctype: frm.doctype,
-			attached_to_name: docname,
-		});
+		const viewable = await frappe.xcall(
+			"eu_einvoice.european_e_invoice.viewer.viewable_files",
+			{
+				identifiers: file_names,
+				attached_to_doctype: frm.doctype,
+				attached_to_name: docname,
+			}
+		);
 		// The form can show another document by now
 		if (!viewable?.length || frm.doc.name !== docname) {
 			return;
@@ -171,11 +176,14 @@ eu_einvoice.viewer = {
 		}
 
 		const docname = frm.doc.name;
-		const file_names = await frappe.xcall("eu_einvoice.european_e_invoice.viewer.viewable_files", {
-			identifiers: urls,
-			attached_to_doctype: frm.doctype,
-			attached_to_name: docname,
-		});
+		const file_names = await frappe.xcall(
+			"eu_einvoice.european_e_invoice.viewer.viewable_files",
+			{
+				identifiers: urls,
+				attached_to_doctype: frm.doctype,
+				attached_to_name: docname,
+			}
+		);
 		// The form can show another document by now
 		if (!file_names?.length || frm.doc.name !== docname) {
 			return;
@@ -215,8 +223,10 @@ $(document)
 		if (!eu_einvoice.viewer._should_decorate(frm)) {
 			return;
 		}
-		frm.$wrapper.off("attachments_change.eu_einvoice").on("attachments_change.eu_einvoice", () => {
-			eu_einvoice.viewer.decorate_form(frm);
-		});
+		frm.$wrapper
+			.off("attachments_change.eu_einvoice")
+			.on("attachments_change.eu_einvoice", () => {
+				eu_einvoice.viewer.decorate_form(frm);
+			});
 		eu_einvoice.viewer.decorate_form(frm);
 	});
