@@ -3,6 +3,8 @@
 
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import frappe
@@ -10,16 +12,20 @@ from drafthorse.models.document import Document
 from drafthorse.models.party import TaxRegistration, TradeParty
 from drafthorse.models.payment import PaymentMeans
 from drafthorse.models.tradelines import LineItem
+from facturx import get_xml_from_pdf
 from frappe.tests import IntegrationTestCase
 from lxml.etree import fromstring
+from pypdf import PdfWriter
 
 from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import (
 	EInvoiceImport,
 	create_purchase_invoice,
 	get_create_purchase_invoice_action,
+	get_xml_bytes,
 	is_ubl_xml,
 	payee_differs_from_seller,
 )
+from eu_einvoice.testing import make_cii_invoice_xml
 
 UBL_INVOICE = b"""<?xml version="1.0" encoding="UTF-8"?>
 <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
@@ -109,6 +115,51 @@ class TestEInvoiceImport(IntegrationTestCase):
 		self.assertIsNone(doc.buyer_country)
 		self.assertEqual(doc.profile, "EN 16931")
 		self.assertEqual(str(doc.issue_date), "2024-01-15")
+
+	def test_read_values_from_einvoice_rejects_doctype(self):
+		"""EN 16931 invoices do not need a DOCTYPE, so DTDs and entities of third-party files are not processed."""
+		doctypes = (
+			b"<!DOCTYPE invoice>",
+			b'<!DOCTYPE invoice [<!ENTITY seller "Seller GmbH">]>',
+			b'<!DOCTYPE invoice SYSTEM "invoice.dtd">',
+		)
+		for doctype in doctypes:
+			with self.subTest(doctype=doctype):
+				doc = frappe.new_doc("E Invoice Import")
+				with patch.object(
+					EInvoiceImport, "get_xml_bytes", return_value=make_cii_invoice_xml_with_prolog(doctype)
+				):
+					with self.assertRaises(frappe.ValidationError) as cm:
+						doc.read_values_from_einvoice()
+
+				self.assertIn("DOCTYPE", str(cm.exception))
+				self.assertIsNone(doc.id)
+
+	def test_read_values_from_einvoice_rejects_doctype_in_pdf(self):
+		writer = PdfWriter()
+		writer.add_blank_page(width=595, height=842)
+		writer.add_attachment("factur-x.xml", make_cii_invoice_xml_with_prolog(b"<!DOCTYPE invoice>"))
+
+		with TemporaryDirectory() as directory:
+			pdf_path = Path(directory) / "invoice.pdf"
+			writer.write(pdf_path)
+			_xml_filename, extracted = get_xml_from_pdf(pdf_path.read_bytes(), check_xsd=False)
+
+		self.assertIn(b"DOCTYPE", extracted)
+		doc = frappe.new_doc("E Invoice Import")
+		with patch.object(EInvoiceImport, "get_xml_bytes", return_value=extracted):
+			with self.assertRaises(frappe.ValidationError) as cm:
+				doc.read_values_from_einvoice()
+
+		self.assertIn("DOCTYPE", str(cm.exception))
+
+	def test_read_values_from_einvoice_accepts_doctype_in_comment(self):
+		doc = frappe.new_doc("E Invoice Import")
+		xml_bytes = make_cii_invoice_xml_with_prolog(b"<!-- <!DOCTYPE invoice> -->")
+		with patch.object(EInvoiceImport, "get_xml_bytes", return_value=xml_bytes):
+			doc.read_values_from_einvoice()
+
+		self.assertEqual(doc.id, "INV-CII-1")
 
 	def test_seller_identifiers_are_stripped(self):
 		seller = TradeParty()
@@ -342,6 +393,44 @@ class TestEInvoiceImport(IntegrationTestCase):
 
 		self.assertIsNone(doc.payee_iban)
 
+	def test_new_import_reads_upload_of_user_with_company_permission(self):
+		"""The upload of an unsaved form points to a temporary name, not to a document."""
+		user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": f"{frappe.generate_hash(length=10)}@example.com",
+				"first_name": "E Invoice Test",
+				"send_welcome_email": 0,
+				"roles": [{"role": "Purchase User"}],
+			}
+		).insert(ignore_permissions=True)
+		self.addCleanup(frappe.delete_doc, "User", user.name, force=True, ignore_permissions=True)
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": user.name,
+				"allow": "Company",
+				"for_value": "_Test Company",
+			}
+		).insert(ignore_permissions=True)
+
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(user.name)
+		xml_bytes = make_cii_invoice_xml(frappe.generate_hash(), "Seller GmbH", "Buyer GmbH")
+		file_doc = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": f"{frappe.generate_hash()}.xml",
+				"content": xml_bytes,
+				"is_private": 1,
+				"attached_to_doctype": "E Invoice Import",
+				"attached_to_name": "new-e-invoice-import-abcdefghij",
+				"attached_to_field": "einvoice",
+			}
+		).insert()
+
+		self.assertEqual(get_xml_bytes(file_doc.file_url), xml_bytes)
+
 	def test_bank_details_cleared_when_file_is_replaced(self):
 		"""A replaced file without payment instructions must not keep the previous bank details."""
 		doc = frappe.new_doc("E Invoice Import")
@@ -381,19 +470,8 @@ def make_line_item(seller_assigned_id=None, buyer_assigned_id=None) -> LineItem:
 	return li
 
 
-def make_cii_invoice_xml(invoice_id: str, seller_name: str, buyer_name: str) -> bytes:
-	einvoice = Document()
-	einvoice.context.guideline_parameter.id = "urn:cen.eu:en16931:2017"
-	einvoice.header.id = invoice_id
-	einvoice.header.type_code = "380"
-	einvoice.header.issue_date_time = date(2024, 1, 15)
-	einvoice.trade.agreement.seller.name = seller_name
-	einvoice.trade.agreement.buyer.name = buyer_name
-	einvoice.trade.settlement.currency_code = "EUR"
-	summation = einvoice.trade.settlement.monetary_summation
-	summation.line_total = Decimal("100.00")
-	summation.tax_basis_total = Decimal("100.00")
-	summation.tax_total = (Decimal("19.00"), "EUR")
-	summation.grand_total = Decimal("119.00")
-	summation.due_amount = Decimal("119.00")
-	return einvoice.serialize(schema=None)
+def make_cii_invoice_xml_with_prolog(prolog: bytes) -> bytes:
+	"""Return a CII invoice with `prolog` between the XML declaration and the root element."""
+	xml_bytes = make_cii_invoice_xml("INV-CII-1", "Seller GmbH", "Buyer GmbH")
+	xml_declaration, root = xml_bytes.split(b"?>", 1)
+	return xml_declaration + b"?>" + prolog + root
