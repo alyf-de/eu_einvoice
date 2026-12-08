@@ -37,7 +37,7 @@ eu_einvoice.viewer = {
 			size: "extra-large",
 		});
 		// Drop the iframe (it holds the full HTML) once the dialog is closed.
-		dialog.on("hidden", () => dialog.$wrapper.remove());
+		dialog.$wrapper.on("hidden.bs.modal", () => dialog.$wrapper.remove());
 		const iframe = document.createElement("iframe");
 		// No allow-same-origin: srcdoc would share Desk origin and enable parent XSS.
 		// allow-scripts: KoSIT tab UI. allow-downloads: embedded attachment save.
