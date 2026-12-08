@@ -15,12 +15,11 @@ from eu_einvoice.utils import EInvoiceProfile
 NS = {
 	"rsm": "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100",
 	"ram": "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100",
-	"udt": "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100",
 }
 TOTALS = ".//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:"
 
 
-class TestCreditNoteDirection(IntegrationTestCase):
+class TestReturnDirection(IntegrationTestCase):
 	def _invoice(self, lines=((-1, 100),), *, is_return=True):
 		"""Build ERPNext-shaped amounts without posting an accounting transaction."""
 		net_total = round(sum(qty * rate for qty, rate in lines), 2)
@@ -105,11 +104,11 @@ class TestCreditNoteDirection(IntegrationTestCase):
 				invoice.einvoice_profile = profile.value
 				before = deepcopy(invoice.as_dict())
 				root = self._xml(invoice, profile)
-				self.assertEqual(root.findtext("rsm:ExchangedDocument/ram:TypeCode", namespaces=NS), "381")
-				self.assertEqual(self._amount(root, TOTALS + "GrandTotalAmount"), Decimal("124"))
-				self.assertEqual(self._amount(root, TOTALS + "TaxBasisTotalAmount"), Decimal("100"))
-				self.assertEqual(self._amount(root, TOTALS + "TaxTotalAmount"), Decimal("24"))
-				self.assertEqual(self._amount(root, ".//ram:BilledQuantity"), Decimal("1"))
+				self.assertEqual(root.findtext("rsm:ExchangedDocument/ram:TypeCode", namespaces=NS), "380")
+				self.assertEqual(self._amount(root, TOTALS + "GrandTotalAmount"), Decimal("-124"))
+				self.assertEqual(self._amount(root, TOTALS + "TaxBasisTotalAmount"), Decimal("-100"))
+				self.assertEqual(self._amount(root, TOTALS + "TaxTotalAmount"), Decimal("-24"))
+				self.assertEqual(self._amount(root, ".//ram:BilledQuantity"), Decimal("-1"))
 				self.assertEqual(
 					root.findtext(".//ram:InvoiceReferencedDocument/ram:IssuerAssignedID", namespaces=NS),
 					"ORIGINAL-INVOICE",
@@ -121,40 +120,29 @@ class TestCreditNoteDirection(IntegrationTestCase):
 
 	def test_partial_credit(self):
 		root = self._xml(self._invoice(lines=((-0.5, 100),)))
-		self.assertEqual(self._amount(root, TOTALS + "GrandTotalAmount"), Decimal("62"))
-		self.assertEqual(self._amount(root, ".//ram:BilledQuantity"), Decimal("0.5"))
+		self.assertEqual(self._amount(root, TOTALS + "GrandTotalAmount"), Decimal("-62"))
+		self.assertEqual(self._amount(root, ".//ram:BilledQuantity"), Decimal("-0.5"))
 
-	def test_native_return_uses_stored_due_date_without_payment_schedule(self):
-		invoice = self._invoice()
-		invoice.set("payment_schedule", [])
-		invoice.due_date = add_days(getdate(), 14)
-		for profile in EInvoiceProfile:
-			with self.subTest(profile=profile):
-				invoice.einvoice_profile = profile.value
-				before = deepcopy(invoice.as_dict())
-				root = self._xml(invoice, profile)
-				self.assertEqual(
-					root.findtext(".//ram:DueDateDateTime/udt:DateTimeString", namespaces=NS),
-					invoice.due_date.strftime("%Y%m%d"),
-				)
-				errors, warnings = get_validation_errors(etree.tostring(root).decode(), profile)
-				self.assertEqual(errors, [])
-				self.assertEqual(warnings, [])
-				self.assertEqual(invoice.as_dict(), before)
-
-	def test_credit_without_due_date_does_not_invent_payment_terms(self):
-		invoice = self._invoice()
-		invoice.set("payment_schedule", [])
-		invoice.due_date = None
-		before = deepcopy(invoice.as_dict())
-		root = self._xml(invoice)
-		self.assertIsNone(root.find(".//ram:SpecifiedTradePaymentTerms", NS))
-		self.assertEqual(self._amount(root, TOTALS + "GrandTotalAmount"), Decimal("124"))
-		self.assertEqual(invoice.as_dict(), before)
+	def test_return_without_payment_schedule_needs_no_invented_terms(self):
+		for due_date in (getdate(), None):
+			for profile in EInvoiceProfile:
+				with self.subTest(due_date=due_date, profile=profile):
+					invoice = self._invoice()
+					invoice.set("payment_schedule", [])
+					invoice.due_date = due_date
+					invoice.einvoice_profile = profile.value
+					before = deepcopy(invoice.as_dict())
+					root = self._xml(invoice, profile)
+					self.assertIsNone(root.find(".//ram:SpecifiedTradePaymentTerms", NS))
+					self.assertEqual(self._amount(root, TOTALS + "DuePayableAmount"), Decimal("-124"))
+					errors, warnings = get_validation_errors(etree.tostring(root).decode(), profile)
+					self.assertEqual(errors, [])
+					self.assertEqual(warnings, [])
+					self.assertEqual(invoice.as_dict(), before)
 
 	def test_mixed_sign_lines_keep_their_relative_direction(self):
 		root = self._xml(self._invoice(lines=((-1, 100), (1, 20))))
-		self.assertEqual([Decimal(n.text) for n in root.findall(".//ram:BilledQuantity", NS)], [1, -1])
+		self.assertEqual([Decimal(n.text) for n in root.findall(".//ram:BilledQuantity", NS)], [-1, 1])
 		self.assertEqual(
 			[
 				Decimal(n.text)
@@ -162,17 +150,51 @@ class TestCreditNoteDirection(IntegrationTestCase):
 					".//ram:SpecifiedTradeSettlementLineMonetarySummation/ram:LineTotalAmount", NS
 				)
 			],
-			[100, -20],
+			[-100, 20],
 		)
-		self.assertEqual(self._amount(root, TOTALS + "GrandTotalAmount"), Decimal("99.2"))
+		self.assertEqual(self._amount(root, TOTALS + "GrandTotalAmount"), Decimal("-99.2"))
 
-	def test_credit_of_negative_invoice_keeps_negative_amounts(self):
-		root = self._xml(self._invoice(lines=((-1, -100),)))
-		self.assertEqual(self._amount(root, TOTALS + "GrandTotalAmount"), Decimal("-124"))
-		self.assertEqual(self._amount(root, ".//ram:BilledQuantity"), Decimal("-1"))
-		self.assertEqual(
-			self._amount(root, ".//ram:NetPriceProductTradePrice/ram:ChargeAmount"), Decimal("100")
-		)
+	def test_return_of_negative_rate_line_preserves_positive_amount(self):
+		for profile in EInvoiceProfile:
+			with self.subTest(profile=profile):
+				invoice = self._invoice(lines=((-1, -100),))
+				invoice.einvoice_profile = profile.value
+				before = deepcopy(invoice.as_dict())
+				root = self._xml(invoice, profile)
+				self.assertEqual(root.findtext("rsm:ExchangedDocument/ram:TypeCode", namespaces=NS), "380")
+				self.assertEqual(self._amount(root, TOTALS + "GrandTotalAmount"), Decimal("124"))
+				self.assertEqual(self._amount(root, ".//ram:BilledQuantity"), Decimal("1"))
+				self.assertEqual(
+					self._amount(root, ".//ram:NetPriceProductTradePrice/ram:ChargeAmount"), Decimal("100")
+				)
+				errors, warnings = get_validation_errors(etree.tostring(root).decode(), profile)
+				self.assertEqual(errors, [])
+				self.assertEqual(warnings, [])
+				self.assertEqual(invoice.as_dict(), before)
+
+	def test_unlinked_and_amended_returns_use_invoice_type(self):
+		for return_against, amended_from in ((None, None), ("ORIGINAL-INVOICE", "EARLIER-RETURN")):
+			with self.subTest(return_against=return_against, amended_from=amended_from):
+				invoice = self._invoice()
+				invoice.return_against = return_against
+				invoice.amended_from = amended_from
+				root = self._xml(invoice)
+				self.assertEqual(root.findtext("rsm:ExchangedDocument/ram:TypeCode", namespaces=NS), "380")
+				self.assertEqual(
+					root.findtext(".//ram:InvoiceReferencedDocument/ram:IssuerAssignedID", namespaces=NS),
+					return_against,
+				)
+
+	def test_ordinary_and_amended_invoices_keep_their_type_and_amount(self):
+		for amended_from, type_code in ((None, "380"), ("ORIGINAL-INVOICE", "384")):
+			with self.subTest(amended_from=amended_from):
+				invoice = self._invoice(lines=((1, 100),), is_return=False)
+				invoice.amended_from = amended_from
+				root = self._xml(invoice)
+				self.assertEqual(
+					root.findtext("rsm:ExchangedDocument/ram:TypeCode", namespaces=NS), type_code
+				)
+				self.assertEqual(self._amount(root, TOTALS + "GrandTotalAmount"), Decimal("124"))
 
 	def test_regular_negative_invoice_is_not_reversed(self):
 		invoice = self._invoice(lines=((1, -100),), is_return=False)
@@ -194,11 +216,11 @@ class TestCreditNoteDirection(IntegrationTestCase):
 		invoice.grand_total = invoice.outstanding_amount = -136.4
 		root = self._xml(invoice, EInvoiceProfile.EXTENDED)
 		self.assertEqual(
-			self._amount(root, ".//ram:SpecifiedLogisticsServiceCharge/ram:AppliedAmount"), Decimal("10")
+			self._amount(root, ".//ram:SpecifiedLogisticsServiceCharge/ram:AppliedAmount"), Decimal("-10")
 		)
-		self.assertEqual(self._amount(root, TOTALS + "ChargeTotalAmount"), Decimal("10"))
-		self.assertEqual(self._amount(root, TOTALS + "TaxTotalAmount"), Decimal("26.4"))
-		self.assertEqual(self._amount(root, TOTALS + "GrandTotalAmount"), Decimal("136.4"))
+		self.assertEqual(self._amount(root, TOTALS + "ChargeTotalAmount"), Decimal("-10"))
+		self.assertEqual(self._amount(root, TOTALS + "TaxTotalAmount"), Decimal("-26.4"))
+		self.assertEqual(self._amount(root, TOTALS + "GrandTotalAmount"), Decimal("-136.4"))
 
 	def test_settlement_and_payment_terms_do_not_change_source(self):
 		invoice = self._invoice()
@@ -219,21 +241,21 @@ class TestCreditNoteDirection(IntegrationTestCase):
 		invoice.einvoice_profile = EInvoiceProfile.EXTENDED.value
 		before = deepcopy(invoice.as_dict())
 		root = self._xml(invoice, EInvoiceProfile.EXTENDED)
-		self.assertEqual(self._amount(root, TOTALS + "TotalPrepaidAmount"), Decimal("50"))
-		self.assertEqual(self._amount(root, TOTALS + "DuePayableAmount"), Decimal("74"))
+		self.assertEqual(self._amount(root, TOTALS + "TotalPrepaidAmount"), Decimal("-50"))
+		self.assertEqual(self._amount(root, TOTALS + "DuePayableAmount"), Decimal("-74"))
 		self.assertEqual(
 			[
 				Decimal(n.text)
 				for n in root.findall(".//ram:SpecifiedTradePaymentTerms/ram:PartialPaymentAmount", NS)
 			],
-			[62, 62],
+			[-62, -62],
 		)
 		self.assertEqual(
 			[
 				Decimal(n.text)
 				for n in root.findall(".//ram:ApplicableTradePaymentDiscountTerms/ram:BasisAmount", NS)
 			],
-			[62, 62],
+			[-62, -62],
 		)
 		self.assertEqual(self._amount(root, ".//ram:CalculationPercent"), Decimal("2"))
 		self.assertEqual(self._amount(root, ".//ram:ActualDiscountAmount"), Decimal("3"))

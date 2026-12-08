@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from copy import deepcopy
 from functools import cached_property
 from typing import TYPE_CHECKING
 
@@ -46,9 +45,6 @@ class SalesInvoiceGenerator(EInvoiceGenerator):
 	invoice: SalesInvoice
 	tax_template_doctype = "Sales Taxes and Charges Template"
 
-	def __init__(self, invoice: SalesInvoice, profile: EInvoiceProfile):
-		super().__init__(_get_export_invoice(invoice), profile)
-
 	@cached_property
 	def customer(self) -> Customer:
 		return frappe.get_doc("Customer", self.invoice.customer)
@@ -66,9 +62,8 @@ class SalesInvoiceGenerator(EInvoiceGenerator):
 	def get_type_code(self) -> str:
 		# https://unece.org/fileadmin/DAM/trade/untdid/d16b/tred/tred1001.htm
 		if self.invoice.is_return:
-			# -- Credit note --
-			# Document/message for providing credit information to the relevant party.
-			return "381"
+			# Export returns as invoices; ERPNext's signed amounts carry the credit direction.
+			return "380"
 
 		if self.invoice.amended_from:
 			# -- Corrected invoice --
@@ -234,34 +229,6 @@ class SalesInvoiceGenerator(EInvoiceGenerator):
 				return iban, bic, self.invoice.company
 
 		return None
-
-
-def _get_export_invoice(invoice: SalesInvoice) -> SalesInvoice:
-	"""Translate ERPNext's return signs to CII credit-note signs on a copy.
-
-	Type 381 already reverses the accounting direction. Negate signed quantities
-	and balances, preserving relative line signs, prices, rates and discount terms.
-	"""
-	if not invoice.is_return:
-		return invoice
-
-	credit_note = deepcopy(invoice)
-	# ERPNext clears return payment schedules. Reuse its stored due date for BT-9.
-	if not credit_note.payment_schedule and credit_note.due_date:
-		credit_note.append("payment_schedule", {"due_date": credit_note.due_date})
-
-	for rows, fields in (
-		([credit_note], ("net_total", "grand_total", "total_advance", "outstanding_amount")),
-		(credit_note.items, ("qty", "net_amount")),
-		(credit_note.taxes, ("tax_amount", "net_amount", "custom_net_amount", "total")),
-		(credit_note.payment_schedule, ("payment_amount",)),
-	):
-		for row in rows:
-			for field in fields:
-				if (amount := row.get(field)) is not None:
-					row.set(field, -amount)
-
-	return credit_note
 
 
 def get_bank_details(mode_of_payment: str, company: str) -> tuple[str | None, str | None]:
