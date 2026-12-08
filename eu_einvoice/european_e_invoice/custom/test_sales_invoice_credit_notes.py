@@ -15,6 +15,7 @@ from eu_einvoice.utils import EInvoiceProfile
 NS = {
 	"rsm": "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100",
 	"ram": "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100",
+	"udt": "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100",
 }
 TOTALS = ".//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:"
 
@@ -171,6 +172,31 @@ class TestReturnDirection(IntegrationTestCase):
 				self.assertEqual(errors, [])
 				self.assertEqual(warnings, [])
 				self.assertEqual(invoice.as_dict(), before)
+
+	def test_positive_return_without_schedule_uses_only_existing_due_date(self):
+		for due_date in (add_days(getdate(), 14), None):
+			for profile in EInvoiceProfile:
+				with self.subTest(due_date=due_date, profile=profile):
+					invoice = self._invoice(lines=((-1, -100),))
+					invoice.update_outstanding_for_self = 1
+					invoice.set("payment_schedule", [])
+					invoice.due_date = due_date
+					invoice.einvoice_profile = profile.value
+					before = deepcopy(invoice.as_dict())
+					root = self._xml(invoice, profile)
+					self.assertEqual(self._amount(root, TOTALS + "DuePayableAmount"), Decimal("124"))
+					self.assertEqual(
+						root.findtext(".//ram:DueDateDateTime/udt:DateTimeString", namespaces=NS),
+						due_date.strftime("%Y%m%d") if due_date else None,
+					)
+					if due_date:
+						errors, warnings = get_validation_errors(etree.tostring(root).decode(), profile)
+						self.assertEqual(errors, [])
+						self.assertEqual(warnings, [])
+					else:
+						self.assertIsNone(root.find(".//ram:SpecifiedTradePaymentTerms", NS))
+					self.assertEqual(etree.tostring(self._xml(invoice, profile)), etree.tostring(root))
+					self.assertEqual(invoice.as_dict(), before)
 
 	def test_unlinked_and_amended_returns_use_invoice_type(self):
 		for return_against, amended_from in ((None, None), ("ORIGINAL-INVOICE", "EARLIER-RETURN")):

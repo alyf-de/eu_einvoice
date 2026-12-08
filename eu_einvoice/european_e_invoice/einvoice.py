@@ -545,6 +545,17 @@ class EInvoiceGenerator:
 		self.doc.trade.delivery.event.occurrence = getdate(delivery_date)
 
 	def _add_payment_terms(self):
+		# ERPNext clears return schedules; BR-CO-25 still requires terms for a positive balance.
+		if (
+			self.invoice.is_return
+			and self.invoice.outstanding_amount > 0
+			and not self.invoice.payment_schedule
+			and self.invoice.due_date
+		):
+			payment_terms = PaymentTerms()
+			payment_terms.due = getdate(self.invoice.due_date)
+			self.doc.trade.settlement.terms.add(payment_terms)
+
 		for ps in self.invoice.payment_schedule:
 			payment_terms = PaymentTerms()
 			ps_description = ps.description or ""
