@@ -203,8 +203,8 @@ eu_einvoice.viewer = {
 				return;
 			}
 			const field = frm.get_field(df.fieldname);
-			// A read-only field hides its input and shows a plain link in the display area
-			const is_read_only = $(field.input_area).hasClass("hide");
+			// A read-only field shows a plain link in the display area
+			const is_read_only = !field.can_write();
 			const $link = is_read_only
 				? $(field.disp_area).find("a")
 				: field.$value?.find(".attached-file-link");
