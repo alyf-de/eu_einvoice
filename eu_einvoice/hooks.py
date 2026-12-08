@@ -192,7 +192,7 @@ einvoice_generators = {
 # Testing
 # -------
 
-# before_tests = "eu_einvoice.install.before_tests"
+before_tests = "eu_einvoice.install.before_tests"
 
 # Overriding Methods
 # ------------------------------

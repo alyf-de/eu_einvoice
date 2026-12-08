@@ -163,12 +163,14 @@ def get_custom_fields():
 				"print_hide": 1,
 			},
 			{
-				"fieldname": "einvoice_embedded_document",
-				"label": _("Embedded Document"),
+				"fieldname": "einvoice_attachments",
+				"label": _("Embedded Documents"),
 				"insert_after": "einvoice_profile",
-				"fieldtype": "Attach",
+				"fieldtype": "Table",
+				"options": "E Invoice Attachment Row",
 				"depends_on": "einvoice_profile",
-				"description": _("Additional supporting document to be embedded in the e-invoice file."),
+				"no_copy": 1,
+				"description": _("Additional supporting documents to embed in the e-invoice file."),
 			},
 			{
 				"fieldname": "einvoice_is_correct",
