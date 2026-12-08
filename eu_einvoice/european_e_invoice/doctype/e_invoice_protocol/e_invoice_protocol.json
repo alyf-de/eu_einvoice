@@ -1,7 +1,7 @@
 {
  "actions": [],
  "autoname": "hash",
- "creation": "2026-11-03 14:00:00",
+ "creation": "2026-11-03 19:08:34",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -120,6 +120,13 @@
    "read_only": 1
   },
   {
+   "description": "SHA-256 of the Schematron stylesheet(s) and Factur-X code lists used for this result.",
+   "fieldname": "ruleset_hash",
+   "fieldtype": "Data",
+   "label": "Ruleset Hash",
+   "read_only": 1
+  },
+  {
    "fieldname": "reference_section",
    "fieldtype": "Section Break",
    "label": "Reference"
@@ -211,18 +218,11 @@
    "fieldtype": "Text",
    "label": "Validation Warnings",
    "read_only": 1
-  },
-  {
-   "description": "SHA-256 of the Schematron stylesheet(s) and Factur-X code lists used for this result.",
-   "fieldname": "ruleset_hash",
-   "fieldtype": "Data",
-   "label": "Ruleset Hash",
-   "read_only": 1
   }
  ],
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-04 13:51:18.598210",
+ "modified": "2026-12-08 05:57:12.873508",
  "modified_by": "Administrator",
  "module": "European e-Invoice",
  "name": "E Invoice Protocol",
