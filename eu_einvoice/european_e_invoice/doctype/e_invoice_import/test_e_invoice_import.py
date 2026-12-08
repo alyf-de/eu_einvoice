@@ -455,6 +455,36 @@ class TestEInvoiceImport(IntegrationTestCase):
 
 		self.assertEqual(get_xml_bytes(file_doc.file_url), xml_bytes)
 
+	def test_get_xml_bytes_matches_the_case_of_the_file_url(self):
+		"""The database collation ignores case, but two URLs that differ in case are two files."""
+		file_hash = frappe.generate_hash()
+		xml_bytes = make_cii_invoice_xml(file_hash, "Seller GmbH", "Buyer GmbH")
+		file_doc = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": f"invoice-{file_hash}.xml",
+				"content": xml_bytes,
+				"is_private": 1,
+			}
+		).insert()
+		other_file_doc = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": f"other-{file_hash}.xml",
+				"content": make_cii_invoice_xml(frappe.generate_hash(), "Other Seller GmbH", "Buyer GmbH"),
+				"is_private": 1,
+			}
+		).insert()
+		other_case_url = file_doc.file_url.replace("invoice-", "Invoice-")
+		# The newer File with the other case is the first row of the lookup.
+		other_file_doc.db_set("file_url", other_case_url)
+
+		self.assertEqual(get_xml_bytes(file_doc.file_url), xml_bytes)
+
+		other_file_doc.delete()
+		with self.assertRaises(frappe.ValidationError):
+			get_xml_bytes(other_case_url)
+
 	def test_bank_details_cleared_when_file_is_replaced(self):
 		"""A replaced file without payment instructions must not keep the previous bank details."""
 		doc = frappe.new_doc("E Invoice Import")
