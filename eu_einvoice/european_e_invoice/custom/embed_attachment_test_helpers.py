@@ -92,7 +92,6 @@ def make_sales_invoice_doc(**kwargs) -> frappe._dict:
 	return frappe._dict(
 		{
 			"doctype": "Sales Invoice",
-			"einvoice_embedded_document": "",
 			"items": [],
 			**kwargs,
 		}

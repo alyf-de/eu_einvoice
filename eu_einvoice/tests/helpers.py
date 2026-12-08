@@ -31,33 +31,6 @@ _MANAGED_FILES: set[str] = set()
 _CLEANUP_REGISTERED = False
 
 
-def set_multi_attachment_embed_enabled(enabled: bool) -> None:
-	"""Toggle ``multi_attachment_embed_enabled`` on **E Invoice Settings**.
-
-	Uses ``set_single_value`` so tests do not enqueue the production auto-migration job
-	from ``EInvoiceSettings.on_update``.
-	"""
-	from eu_einvoice.european_e_invoice.custom.sales_invoice_attachments import (
-		set_embed_attachment_field_exclusivity,
-	)
-
-	frappe.db.set_single_value(
-		"E Invoice Settings",
-		"multi_attachment_embed_enabled",
-		1 if enabled else 0,
-	)
-	set_embed_attachment_field_exclusivity(bool(enabled))
-
-
-def assert_single_orange_message(substring: str) -> None:
-	"""Assert exactly one orange ``msgprint`` in the message log contains *substring*."""
-	matches = [message for message in frappe.get_message_log() if substring in message.message.lower()]
-	if len(matches) != 1:
-		raise AssertionError(f"expected one msgprint containing {substring!r}, got {len(matches)}")
-	if matches[0].indicator != "orange":
-		raise AssertionError(f"expected orange indicator, got {matches[0].indicator!r}")
-
-
 def register_embed_test_cleanup() -> None:
 	"""Register ``atexit`` cleanup for embed-test invoices and files (once per process)."""
 	global _CLEANUP_REGISTERED
@@ -146,23 +119,6 @@ def delete_embed_test_annex_file(file_name: str) -> None:
 	_MANAGED_FILES.discard(file_name)
 	if frappe.db.exists("File", file_name):
 		frappe.delete_doc("File", file_name, force=True, ignore_permissions=True)
-
-
-def create_embed_test_sales_invoice() -> tuple[frappe.Document, frappe.Document]:
-	"""Return a draft **Sales Invoice** with ``einvoice_embedded_document`` set to a test annex."""
-	annex_file_name = f"legacy-create-einvoice-annex-{frappe.generate_hash(length=8)}.png"
-	# Unique bytes avoid Frappe content-hash collisions with leftover public files.
-	annex_content = LOCAL_ANNEX_PNG_BYTES + frappe.generate_hash(length=8).encode()
-	annex_file = create_embed_test_annex_file(file_name=annex_file_name, content=annex_content)
-
-	sales_invoice = ensure_embed_test_sales_invoice()
-	annex_file.attached_to_doctype = "Sales Invoice"
-	annex_file.attached_to_name = sales_invoice.name
-	annex_file.attached_to_field = "einvoice_embedded_document"
-	annex_file.save(ignore_permissions=True)
-	sales_invoice.einvoice_embedded_document = annex_file.file_url
-	sales_invoice.save(ignore_permissions=True)
-	return sales_invoice, annex_file
 
 
 def delete_embed_test_sales_invoice(sales_invoice_name: str) -> None:

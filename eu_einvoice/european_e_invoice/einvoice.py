@@ -25,7 +25,6 @@ from frappe.utils.data import cint, date_diff, flt, getdate, to_markdown
 from eu_einvoice.common_codes import CommonCodeRetriever
 from eu_einvoice.european_e_invoice.custom.sales_invoice_attachments import (
 	get_embed_attachments,
-	migrate_legacy_embed_to_table,
 	validate_einvoice_attachment_rows,
 )
 from eu_einvoice.schematron import get_validation_errors
@@ -665,16 +664,7 @@ def validate_vat_id(vat_id: str) -> str:
 
 
 def validate_doc(doc, event):
-	"""Validate the form of an invoice that supports e-invoices.
-
-	When ``multi_attachment_embed_enabled`` is on, migrates ``einvoice_embedded_document``
-	to ``einvoice_attachments`` and validates child-table rows (unique filenames,
-	duplicate-content warning) before e-invoice validation.
-
-	Args:
-		doc (SalesInvoice): The invoice being validated.
-		event (str): Frappe document event name (for example ``"validate"``).
-	"""
+	"""Validate the form of an invoice that supports e-invoices."""
 	if not doc.einvoice_profile:
 		doc.einvoice_is_correct = 0
 		doc.validation_errors = ""
@@ -733,13 +723,9 @@ def validate_doc(doc, event):
 			indicator="orange",
 		)
 
+	validate_einvoice_attachment_rows(doc)
+
 	settings: EInvoiceSettings = frappe.get_single("E Invoice Settings")
-
-	if settings.multi_attachment_embed_enabled and doc.meta.has_field("einvoice_attachments"):
-		migrate_legacy_embed_to_table(doc)
-
-		if doc.get("einvoice_attachments"):
-			validate_einvoice_attachment_rows(doc, settings)
 
 	if settings.should_validate(doc.docstatus):
 		validate_einvoice(doc)

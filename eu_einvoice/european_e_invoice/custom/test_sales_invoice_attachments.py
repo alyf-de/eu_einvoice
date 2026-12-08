@@ -25,7 +25,6 @@ from eu_einvoice.european_e_invoice.custom.embed_attachment_test_helpers import 
 )
 from eu_einvoice.european_e_invoice.custom.sales_invoice_attachments import (
 	EmbedAttachment,
-	_get_table_embed_attachments,
 	get_embed_attachments,
 	validate_einvoice_attachment_rows,
 )
@@ -37,15 +36,12 @@ from eu_einvoice.european_e_invoice.einvoice import (
 )
 from eu_einvoice.tests.helpers import (
 	LOCAL_ANNEX_PNG_BYTES,
-	assert_single_orange_message,
 	attach_embed_test_annex_file_to_sales_invoice,
 	build_einvoice_generator,
 	create_embed_test_annex_file,
-	create_embed_test_sales_invoice,
 	delete_embed_test_annex_file,
 	delete_embed_test_sales_invoice,
 	ensure_embed_test_sales_invoice,
-	set_multi_attachment_embed_enabled,
 )
 
 
@@ -79,7 +75,7 @@ class UnitTestGetTableEmbedAttachmentsValidation(UnitTestCase):
 		)
 		with patch.object(frappe.db, "get_value", return_value=None):
 			with self.assertRaises(frappe.ValidationError) as error:
-				_get_table_embed_attachments(invoice)
+				get_embed_attachments(invoice)
 
 		self.assertIn("missing-annex.png", str(error.exception))
 		self.assertIn("F-MISSING", str(error.exception))
@@ -96,7 +92,7 @@ class UnitTestGetTableEmbedAttachmentsValidation(UnitTestCase):
 			return_value=("Sales Invoice", "SINV-OTHER"),
 		):
 			with self.assertRaises(frappe.ValidationError) as error:
-				_get_table_embed_attachments(invoice)
+				get_embed_attachments(invoice)
 
 		self.assertIn("foreign-annex.png", str(error.exception))
 		self.assertIn("F-FOREIGN", str(error.exception))
@@ -118,7 +114,7 @@ class UnitTestGetTableEmbedAttachmentsValidation(UnitTestCase):
 					return_value=("Sales Invoice", "SINV-UNIT-DUP"),
 				):
 					with self.assertRaises(frappe.ValidationError) as error:
-						_get_table_embed_attachments(invoice)
+						get_embed_attachments(invoice)
 
 				self.assertIn("unique filename", str(error.exception).lower())
 				self.assertIn("row #1", str(error.exception))
@@ -126,7 +122,7 @@ class UnitTestGetTableEmbedAttachmentsValidation(UnitTestCase):
 				self.assertIn("same filename", str(error.exception).lower())
 
 
-class UnitTestLegacyEmbedAttachment(UnitTestCase):
+class UnitTestEmbedAttachments(UnitTestCase):
 	def test_embed_attachments_scenarios(self):
 		for scenario in load_embed_attachment_scenarios():
 			with self.subTest(scenario=scenario.id):
@@ -165,101 +161,6 @@ class UnitTestLegacyEmbedAttachment(UnitTestCase):
 				)
 
 
-class UnitTestGetEmbedAttachments(UnitTestCase):
-	def test_get_embed_attachments_branches_on_setting(self):
-		legacy_invoice = make_embed_test_invoice(einvoice_embedded_document="/files/legacy.png")
-		table_invoice = make_embed_test_invoice(
-			einvoice_embedded_document="",
-			einvoice_attachments=[frappe._dict(idx=1, file="F-TABLE-1", file_name="table-only.png")],
-		)
-		legacy_result = [EmbedAttachment(file="F-LEGACY", file_name="legacy.png")]
-		table_result = [EmbedAttachment(file="F-TABLE-1", file_name="table-only.png")]
-
-		for case, setting_enabled, invoice, expected, source in (
-			("legacy_when_off", False, legacy_invoice, legacy_result, "legacy"),
-			("table_ignored_when_off", False, table_invoice, legacy_result, "legacy"),
-			("table_when_on", True, table_invoice, table_result, "table"),
-		):
-			with self.subTest(case=case):
-				with patch.object(frappe.db, "get_single_value", return_value=1 if setting_enabled else 0):
-					if source == "table":
-						with patch(
-							"eu_einvoice.european_e_invoice.custom.sales_invoice_attachments._get_table_embed_attachments",
-							return_value=expected,
-						) as table_mock:
-							self.assertEqual(get_embed_attachments(invoice), expected)
-							table_mock.assert_called_once_with(invoice)
-					else:
-						with (
-							patch(
-								"eu_einvoice.european_e_invoice.custom.sales_invoice_attachments._get_legacy_embed_attachment",
-								return_value=expected,
-							) as legacy_mock,
-							patch(
-								"eu_einvoice.european_e_invoice.custom.sales_invoice_attachments._get_table_embed_attachments",
-							) as table_mock,
-						):
-							self.assertEqual(get_embed_attachments(invoice), expected)
-							legacy_mock.assert_called_once_with(invoice)
-							table_mock.assert_not_called()
-
-	def test_get_embed_attachments_uses_legacy_field_for_doctype_without_table(self):
-		invoice = make_embed_test_invoice(
-			doctype="Purchase Invoice", einvoice_embedded_document="/files/legacy.png"
-		)
-		legacy_result = [EmbedAttachment(file="F-LEGACY", file_name="legacy.png")]
-		with (
-			patch.object(frappe.db, "get_single_value", return_value=1),
-			patch(
-				"eu_einvoice.european_e_invoice.custom.sales_invoice_attachments._get_legacy_embed_attachment",
-				return_value=legacy_result,
-			),
-		):
-			self.assertEqual(get_embed_attachments(invoice), legacy_result)
-
-	def test_get_embed_attachments_raises_when_legacy_unmigrated_and_setting_on(self):
-		legacy_invoice = make_embed_test_invoice(einvoice_embedded_document="/files/legacy.png")
-		with patch.object(frappe.db, "get_single_value", return_value=1):
-			with self.assertRaises(frappe.ValidationError) as error:
-				get_embed_attachments(legacy_invoice)
-
-		self.assertIn("not been migrated", str(error.exception))
-		self.assertIn("E Invoice Settings", str(error.exception))
-
-	def test_get_embed_attachments_uses_table_when_legacy_set_and_table_has_rows(self):
-		invoice = make_embed_test_invoice(
-			einvoice_embedded_document="/files/legacy.png",
-			einvoice_attachments=[frappe._dict(idx=1, file="F-TABLE-1", file_name="table-only.png")],
-		)
-		table_result = [EmbedAttachment(file="F-TABLE-1", file_name="table-only.png")]
-		with (
-			patch.object(frappe.db, "get_single_value", return_value=1),
-			patch(
-				"eu_einvoice.european_e_invoice.custom.sales_invoice_attachments._get_table_embed_attachments",
-				return_value=table_result,
-			) as table_mock,
-			patch(
-				"eu_einvoice.european_e_invoice.custom.sales_invoice_attachments._get_legacy_embed_attachment",
-			) as legacy_mock,
-		):
-			self.assertEqual(get_embed_attachments(invoice), table_result)
-			table_mock.assert_called_once_with(invoice)
-			legacy_mock.assert_not_called()
-
-	def test_get_table_embed_attachments_raises_when_file_missing(self):
-		invoice = make_embed_test_invoice(
-			name="SINV-UNIT-MISSING-2",
-			einvoice_attachments=[frappe._dict(idx=1, file="F-MISSING", file_name="Missing File")],
-		)
-		with patch.object(frappe.db, "get_value", return_value=None):
-			with self.assertRaises(frappe.ValidationError) as error:
-				_get_table_embed_attachments(invoice)
-
-		self.assertIn("Missing File", str(error.exception))
-		self.assertIn("ID F-MISSING", str(error.exception))
-		self.assertIn("File record", str(error.exception))
-
-
 class UnitTestValidateEinvoiceAttachmentRows(UnitTestCase):
 	def test_duplicate_content_hash_shows_orange_warning(self):
 		"""Identical ``content_hash`` across rows is a warn-only user-error hint."""
@@ -281,13 +182,9 @@ class UnitTestValidateEinvoiceAttachmentRows(UnitTestCase):
 				return file_names[name]
 			return None
 
-		settings = frappe._dict(
-			should_raise_exception=lambda docstatus: False,
-			should_show_message=lambda docstatus: False,
-		)
 		frappe.clear_messages()
 		with patch.object(frappe.db, "get_value", side_effect=mock_get_value):
-			validate_einvoice_attachment_rows(invoice, settings)
+			validate_einvoice_attachment_rows(invoice)
 
 		duplicate_warnings = [
 			message
@@ -311,10 +208,9 @@ class UnitTestValidateEinvoiceAttachmentRows(UnitTestCase):
 						frappe._dict(idx=2, file="F-2", file_name=file_names[1], display_name=None),
 					],
 				)
-				settings = frappe._dict()
 
 				with self.assertRaises(frappe.ValidationError) as error:
-					validate_einvoice_attachment_rows(invoice, settings)
+					validate_einvoice_attachment_rows(invoice)
 
 				self.assertIn("unique filename", str(error.exception).lower())
 				self.assertIn("row #1", str(error.exception))
@@ -327,7 +223,6 @@ class UnitTestValidateEinvoiceAttachmentRows(UnitTestCase):
 				frappe._dict(idx=1, file="F-FOREIGN", file_name="foreign.pdf", display_name=None),
 			],
 		)
-		settings = frappe._dict()
 
 		def mock_get_value(doctype, name=None, fieldname=None, *args, **kwargs):
 			if doctype == "File" and name == "F-FOREIGN":
@@ -336,7 +231,7 @@ class UnitTestValidateEinvoiceAttachmentRows(UnitTestCase):
 
 		with patch.object(frappe.db, "get_value", side_effect=mock_get_value):
 			with self.assertRaises(frappe.ValidationError) as error:
-				validate_einvoice_attachment_rows(invoice, settings)
+				validate_einvoice_attachment_rows(invoice)
 
 		self.assertIn("foreign.pdf", str(error.exception))
 		self.assertIn("attached to this document", str(error.exception).lower())
@@ -348,10 +243,8 @@ class UnitTestValidateEinvoiceAttachmentRows(UnitTestCase):
 				frappe._dict(idx=2, file="F-2", file_name="", display_name=None),
 			],
 		)
-		settings = frappe._dict()
-
 		with self.assertRaises(frappe.ValidationError) as error:
-			validate_einvoice_attachment_rows(invoice, settings)
+			validate_einvoice_attachment_rows(invoice)
 
 		self.assertIn("unique filename", str(error.exception).lower())
 
@@ -394,158 +287,11 @@ class UnitTestValidateEinvoiceAttachmentRows(UnitTestCase):
 
 
 class IntegrationTestSalesInvoiceAttachments(IntegrationTestCase):
-	def setUp(self):
-		super().setUp()
-		self._previous_setting = frappe.db.get_single_value(
-			"E Invoice Settings", "multi_attachment_embed_enabled"
-		)
-
 	def tearDown(self):
-		set_multi_attachment_embed_enabled(bool(self._previous_setting))
 		frappe.clear_messages()
 		super().tearDown()
 
-	def test_migrate_legacy_field_on_validate(self):
-		set_multi_attachment_embed_enabled(False)
-		sales_invoice, annex_file = create_embed_test_sales_invoice()
-		self.addCleanup(delete_embed_test_sales_invoice, sales_invoice.name)
-		self.addCleanup(delete_embed_test_annex_file, annex_file.name)
-
-		set_multi_attachment_embed_enabled(True)
-		frappe.clear_messages()
-
-		with patch("eu_einvoice.european_e_invoice.einvoice.validate_einvoice"):
-			validate_doc(sales_invoice, "validate")
-
-		self.assertEqual(sales_invoice.einvoice_embedded_document, "")
-		self.assertEqual(len(sales_invoice.einvoice_attachments), 1)
-		self.assertEqual(sales_invoice.einvoice_attachments[0].file, annex_file.name)
-		assert_single_orange_message("moved")
-
-	def test_migrate_legacy_field_skips_duplicate_when_row_exists(self):
-		"""Clear legacy without appending when the File is already in the table."""
-		set_multi_attachment_embed_enabled(False)
-		sales_invoice, annex_file = create_embed_test_sales_invoice()
-		self.addCleanup(delete_embed_test_sales_invoice, sales_invoice.name)
-		self.addCleanup(delete_embed_test_annex_file, annex_file.name)
-
-		sales_invoice.append(
-			"einvoice_attachments",
-			{"file": annex_file.name, "file_name": annex_file.file_name},
-		)
-		self.assertEqual(sales_invoice.einvoice_embedded_document, annex_file.file_url)
-
-		set_multi_attachment_embed_enabled(True)
-		frappe.clear_messages()
-
-		with patch("eu_einvoice.european_e_invoice.einvoice.validate_einvoice"):
-			validate_doc(sales_invoice, "validate")
-
-		self.assertEqual(sales_invoice.einvoice_embedded_document, "")
-		self.assertEqual(len(sales_invoice.einvoice_attachments), 1)
-		self.assertEqual(sales_invoice.einvoice_attachments[0].file, annex_file.name)
-		self.assertEqual(frappe.get_message_log(), [])
-
-	def test_migrate_legacy_field_keeps_broken_link_on_validate(self):
-		set_multi_attachment_embed_enabled(True)
-		sales_invoice = ensure_embed_test_sales_invoice()
-		self.addCleanup(delete_embed_test_sales_invoice, sales_invoice.name)
-		broken_url = f"/files/missing-legacy-{frappe.generate_hash(length=8)}.png"
-		sales_invoice.einvoice_embedded_document = broken_url
-		frappe.clear_messages()
-
-		with patch("eu_einvoice.european_e_invoice.einvoice.validate_einvoice"):
-			validate_doc(sales_invoice, "validate")
-
-		self.assertEqual(sales_invoice.einvoice_embedded_document, broken_url)
-		self.assertEqual(len(sales_invoice.einvoice_attachments), 0)
-
-		error_logs = frappe.get_all(
-			"Error Log",
-			filters={
-				"reference_doctype": "Sales Invoice",
-				"reference_name": sales_invoice.name,
-				"error": ("like", f"%{broken_url}%"),
-			},
-			fields=["error"],
-		)
-		self.assertEqual(len(error_logs), 1)
-		self.assertIn("left unchanged", error_logs[0].error.lower())
-		self.assertIn(sales_invoice.name, error_logs[0].error)
-
-		assert_single_orange_message(broken_url)
-		warning = next(message for message in frappe.get_message_log() if broken_url in message.message)
-		self.assertIn("einvoice_embedded_document", warning.message)
-		self.assertIn("System Manager", warning.message)
-		self.assertIn("E Invoice Settings", warning.message)
-
-	def test_migrate_legacy_field_clears_broken_link_when_table_has_rows(self):
-		set_multi_attachment_embed_enabled(True)
-		sales_invoice = ensure_embed_test_sales_invoice()
-		self.addCleanup(delete_embed_test_sales_invoice, sales_invoice.name)
-
-		annex_file_name = f"table-annex-{frappe.generate_hash(length=8)}.png"
-		annex_content = LOCAL_ANNEX_PNG_BYTES + frappe.generate_hash(length=8).encode()
-		annex_file = create_embed_test_annex_file(file_name=annex_file_name, content=annex_content)
-		self.addCleanup(delete_embed_test_annex_file, annex_file.name)
-		attach_embed_test_annex_file_to_sales_invoice(annex_file, sales_invoice)
-		sales_invoice.append(
-			"einvoice_attachments",
-			{"file": annex_file.name, "file_name": annex_file.file_name},
-		)
-
-		broken_url = f"/files/missing-legacy-{frappe.generate_hash(length=8)}.png"
-		sales_invoice.einvoice_embedded_document = broken_url
-		frappe.clear_messages()
-
-		with patch("eu_einvoice.european_e_invoice.einvoice.validate_einvoice"):
-			validate_doc(sales_invoice, "validate")
-
-		self.assertEqual(sales_invoice.einvoice_embedded_document, "")
-		self.assertEqual(len(sales_invoice.einvoice_attachments), 1)
-		self.assertEqual(sales_invoice.einvoice_attachments[0].file, annex_file.name)
-
-		error_logs = frappe.get_all(
-			"Error Log",
-			filters={
-				"reference_doctype": "Sales Invoice",
-				"reference_name": sales_invoice.name,
-				"error": ("like", f"%{broken_url}%"),
-			},
-			fields=["error"],
-		)
-		self.assertEqual(len(error_logs), 1)
-		self.assertIn("was removed", error_logs[0].error.lower())
-
-		assert_single_orange_message(broken_url)
-		warning = next(message for message in frappe.get_message_log() if broken_url in message.message)
-		self.assertIn("already has rows", warning.message)
-
-	def test_migrate_legacy_field_treats_cross_invoice_url_as_broken(self):
-		set_multi_attachment_embed_enabled(True)
-		invoice_a = ensure_embed_test_sales_invoice()
-		invoice_b = ensure_embed_test_sales_invoice()
-		self.addCleanup(delete_embed_test_sales_invoice, invoice_a.name)
-		self.addCleanup(delete_embed_test_sales_invoice, invoice_b.name)
-
-		annex_file_name = f"cross-invoice-legacy-{frappe.generate_hash(length=8)}.png"
-		annex_content = LOCAL_ANNEX_PNG_BYTES + frappe.generate_hash(length=8).encode()
-		annex_file = create_embed_test_annex_file(file_name=annex_file_name, content=annex_content)
-		self.addCleanup(delete_embed_test_annex_file, annex_file.name)
-		attach_embed_test_annex_file_to_sales_invoice(annex_file, invoice_b)
-
-		invoice_a.einvoice_embedded_document = annex_file.file_url
-		frappe.clear_messages()
-
-		with patch("eu_einvoice.european_e_invoice.einvoice.validate_einvoice"):
-			validate_doc(invoice_a, "validate")
-
-		self.assertEqual(invoice_a.einvoice_embedded_document, annex_file.file_url)
-		self.assertEqual(len(invoice_a.einvoice_attachments), 0)
-		assert_single_orange_message(annex_file.file_url)
-
 	def test_validate_doc_blocks_duplicate_embed_filenames(self):
-		set_multi_attachment_embed_enabled(True)
 		doc = ensure_embed_test_sales_invoice()
 		self.addCleanup(delete_embed_test_sales_invoice, doc.name)
 
@@ -575,29 +321,7 @@ class IntegrationTestSalesInvoiceAttachments(IntegrationTestCase):
 		self.assertEqual(len(doc.einvoice_attachments), 2)
 		self.assertIn("unique filename", str(error.exception).lower())
 
-	def test_create_einvoice_embeds_legacy_attachment(self):
-		sales_invoice, annex_file = create_embed_test_sales_invoice()
-		self.addCleanup(delete_embed_test_sales_invoice, sales_invoice.name)
-		self.addCleanup(delete_embed_test_annex_file, annex_file.name)
-
-		generator = build_einvoice_generator(sales_invoice)
-		generator.create_einvoice()
-
-		refs = generator.doc.trade.agreement.additional_references.children
-		self.assertEqual(len(refs), 1)
-
-		ref = refs[0]
-		self.assertEqual(str(ref.type_code), "916")
-		self.assertEqual(ref.issuer_assigned_id._text, annex_file.name)
-
-		attached_object = ref.attached_object
-		self.assertEqual(attached_object._mime_code, "image/png")
-		self.assertEqual(attached_object._filename, annex_file.file_name)
-		self.assertEqual(attached_object._text, as_base_64(annex_file.get_content(encodings=[])))
-
-	def test_get_table_embed_attachments_returns_rows_in_order(self):
-		set_multi_attachment_embed_enabled(True)
-
+	def test_get_embed_attachments_returns_rows_in_order(self):
 		annex_one = create_embed_test_annex_file(
 			file_name=f"table-order-1-{frappe.generate_hash(length=8)}.png",
 			content=LOCAL_ANNEX_PNG_BYTES + b"1",
@@ -624,7 +348,7 @@ class IntegrationTestSalesInvoiceAttachments(IntegrationTestCase):
 		sales_invoice.reload()
 
 		self.assertEqual(
-			_get_table_embed_attachments(sales_invoice),
+			get_embed_attachments(sales_invoice),
 			[
 				EmbedAttachment(file=annex_two.name, file_name=annex_two.file_name),
 				EmbedAttachment(file=annex_one.name, file_name=annex_one.file_name),
@@ -632,7 +356,6 @@ class IntegrationTestSalesInvoiceAttachments(IntegrationTestCase):
 		)
 
 	def test_validate_doc_blocks_foreign_embed_file(self):
-		set_multi_attachment_embed_enabled(True)
 		sales_invoice = ensure_embed_test_sales_invoice()
 		self.addCleanup(delete_embed_test_sales_invoice, sales_invoice.name)
 
@@ -656,9 +379,7 @@ class IntegrationTestSalesInvoiceAttachments(IntegrationTestCase):
 
 		self.assertIn("attached to this document", str(error.exception).lower())
 
-	def test_create_einvoice_embeds_table_attachments_when_enabled(self):
-		set_multi_attachment_embed_enabled(True)
-
+	def test_create_einvoice_embeds_table_attachments(self):
 		annex_one = create_embed_test_annex_file(
 			file_name=f"table-embed-1-{frappe.generate_hash(length=8)}.png",
 			content=LOCAL_ANNEX_PNG_BYTES + b"1",
@@ -703,8 +424,6 @@ class IntegrationTestSalesInvoiceAttachments(IntegrationTestCase):
 	def test_attach_xml_to_pdf_embeds_table_attachment_content(self):
 		from facturx import get_xml_from_pdf
 
-		set_multi_attachment_embed_enabled(True)
-
 		annex_content = LOCAL_ANNEX_PNG_BYTES + b"-pdf-roundtrip"
 		annex_file = create_embed_test_annex_file(
 			file_name=f"pdf-roundtrip-{frappe.generate_hash(length=8)}.png",
@@ -731,32 +450,7 @@ class IntegrationTestSalesInvoiceAttachments(IntegrationTestCase):
 		pdf_annexes = extract_attachment_binary_objects_from_cii_xml(embedded_xml)
 		self.assertIn(expected, pdf_annexes)
 
-	def test_create_einvoice_uses_legacy_field_when_setting_off(self):
-		set_multi_attachment_embed_enabled(False)
-		sales_invoice, annex_file = create_embed_test_sales_invoice()
-		self.addCleanup(delete_embed_test_sales_invoice, sales_invoice.name)
-		self.addCleanup(delete_embed_test_annex_file, annex_file.name)
-
-		other_annex = create_embed_test_annex_file(
-			file_name=f"table-ignored-{frappe.generate_hash(length=8)}.png",
-			content=LOCAL_ANNEX_PNG_BYTES + b"ignored",
-		)
-		self.addCleanup(delete_embed_test_annex_file, other_annex.name)
-
-		append_attachment_rows(sales_invoice, [{"file": other_annex.name}])
-		sales_invoice.save(ignore_permissions=True)
-		sales_invoice.reload()
-
-		generator = build_einvoice_generator(sales_invoice)
-		generator.create_einvoice()
-
-		refs = generator.doc.trade.agreement.additional_references.children
-		self.assertEqual(len(refs), 1)
-		self.assertEqual(refs[0].issuer_assigned_id._text, annex_file.name)
-
 	def test_amended_invoice_does_not_copy_table_attachments(self):
-		set_multi_attachment_embed_enabled(True)
-
 		annex_file = create_embed_test_annex_file(
 			file_name=f"amend-{frappe.generate_hash(length=8)}.png",
 		)
@@ -777,3 +471,40 @@ class IntegrationTestSalesInvoiceAttachments(IntegrationTestCase):
 		self.addCleanup(delete_embed_test_sales_invoice, amended_invoice.name)
 
 		self.assertEqual(amended_invoice.einvoice_attachments, [])
+
+	def test_patch_moves_legacy_embedded_document_to_table(self):
+		from frappe.custom.doctype.custom_field.custom_field import create_custom_field
+
+		from eu_einvoice.patches.migrate_embedded_document_to_table import execute
+
+		# Creating the field commits. Commit its deletion too, after the other cleanups ran.
+		self.addCleanup(frappe.db.commit)
+
+		# State before the patch: the single attach field still exists and has a value
+		create_custom_field(
+			"Sales Invoice",
+			{
+				"fieldname": "einvoice_embedded_document",
+				"label": "Embedded Document",
+				"fieldtype": "Attach",
+				"insert_after": "einvoice_profile",
+			},
+		)
+		annex_file = create_embed_test_annex_file(
+			file_name=f"legacy-{frappe.generate_hash(length=8)}.png",
+		)
+		self.addCleanup(delete_embed_test_annex_file, annex_file.name)
+		sales_invoice = ensure_embed_test_sales_invoice()
+		self.addCleanup(delete_embed_test_sales_invoice, sales_invoice.name)
+		attach_embed_test_annex_file_to_sales_invoice(annex_file, sales_invoice)
+		frappe.db.set_value(
+			"Sales Invoice", sales_invoice.name, "einvoice_embedded_document", annex_file.file_url
+		)
+
+		execute()
+		execute()  # a second run must not add the row again
+
+		sales_invoice.reload()
+		self.assertEqual([row.file for row in sales_invoice.einvoice_attachments], [annex_file.name])
+		self.assertEqual(sales_invoice.einvoice_attachments[0].file_name, annex_file.file_name)
+		self.assertFalse(frappe.db.exists("Custom Field", "Sales Invoice-einvoice_embedded_document"))

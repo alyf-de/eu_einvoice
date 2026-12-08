@@ -14,7 +14,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.16.0\n"
+"Generated-By: Babel 2.18.0\n"
 
 #: eu_einvoice/european_e_invoice/custom/sales_invoice.py:856
 msgid "A document level discount is currently not supported in the e-invoice."
@@ -38,11 +38,7 @@ msgstr ""
 msgid "Actual Amount"
 msgstr ""
 
-#: eu_einvoice/custom_fields.py:161
-msgid "Additional supporting document to be embedded in the e-invoice file."
-msgstr ""
-
-#: eu_einvoice/custom_fields.py:179
+#: eu_einvoice/custom_fields.py:173
 msgid "Additional supporting documents to embed in the e-invoice file."
 msgstr ""
 
@@ -57,11 +53,6 @@ msgstr ""
 msgid "Allowance Total"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:488
-#, python-brace-format
-msgid "Already migrated {0}."
-msgstr ""
-
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:109
 msgid "An E Invoice Import with the same Invoice ID and Supplier already exists."
 msgstr ""
@@ -72,7 +63,7 @@ msgstr ""
 msgid "Attach Field for XML File"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/sales_invoice.js:51
+#: eu_einvoice/european_e_invoice/custom/sales_invoice.js:63
 msgid "Attach file"
 msgstr ""
 
@@ -122,16 +113,6 @@ msgstr ""
 #. Label of the billing_period_start (Date) field in DocType 'E Invoice Import'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json
 msgid "Billing Period Start"
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:492
-#, python-brace-format
-msgid "Broken file links (removed): {0}."
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:490
-#, python-brace-format
-msgid "Broken file links (skipped): {0}."
 msgstr ""
 
 #. Label of the buyer_tab (Tab Break) field in DocType 'E Invoice Import'
@@ -210,44 +191,15 @@ msgstr ""
 msgid "Charge Total"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.js:25
-msgid "Clear unresolvable links from the legacy field instead of leaving them unchanged. Each removal is logged."
-msgstr ""
-
 #. Description of the 'Sales Invoice Number Field' (Autocomplete) field in
 #. DocType 'E Invoice Settings'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json
 msgid "Configure this if you are storing  custom invoice numbers in a field other than <code>name</code>."
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:80
+#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:69
 #, python-brace-format
 msgid "Could not embed attachment: no File record found for '{0}' (ID {1}). Check that the file exists and is attached to this document."
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:161
-#, python-brace-format
-msgid "Could not embed attachment: no File record found for URL {0}. Check that the file exists and is attached to this document."
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:332
-#, python-brace-format
-msgid "Could not migrate Embedded Document ({0}): no File record found for URL {1}. The link was left unchanged. Ask a System Manager to run Migrate attachments to table on E Invoice Settings."
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:321
-#, python-brace-format
-msgid "Could not migrate Embedded Document ({0}): no File record found for URL {1}. The link was removed because the Embedded Documents table already has rows."
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:430
-#, python-brace-format
-msgid "Could not migrate embedded document: no File record found for URL {0}. The legacy attachment link was left unchanged."
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:438
-#, python-brace-format
-msgid "Could not migrate embedded document: no File record found for URL {0}. The legacy attachment link was removed."
 msgstr ""
 
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:237
@@ -295,12 +247,12 @@ msgstr ""
 msgid "Due Payable"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:66
+#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:54
 msgid "Duplicate attachment filename"
 msgstr ""
 
 #. Name of a DocType
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_attachment_row/e_invoice_attachment_row.json
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_attachment_row/e_invoice_attachment_row.json:47
 msgid "E Invoice Attachment Row"
 msgstr ""
 
@@ -386,37 +338,18 @@ msgstr ""
 msgid "Electronic Address Scheme"
 msgstr ""
 
-#: eu_einvoice/custom_fields.py:157
-msgid "Embedded Document"
-msgstr ""
-
-#: eu_einvoice/custom_fields.py:174
+#: eu_einvoice/custom_fields.py:167
 msgid "Embedded Documents"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:273
+#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:157
 #, python-brace-format
 msgid "Embedded Documents {0} contain identical file content. Consider removing duplicate rows."
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:57
+#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:45
 #, python-brace-format
 msgid "Embedded Documents {0} use the same filename. Each annex must have a unique filename."
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.py:120
-msgid "Enable Multiple Attachment Embedding first."
-msgstr ""
-
-#. Label of the multi_attachment_embed_enabled (Check) field in DocType 'E
-#. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json
-msgid "Enable Multiple Attachment Embedding into Invoice PDF/XML"
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:494
-#, python-brace-format
-msgid "Errors: {0}."
 msgstr ""
 
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.py:64
@@ -427,12 +360,6 @@ msgstr ""
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.py:72
 #, python-brace-format
 msgid "Field '{0}' must be of type 'Attach'. Current type: {1}"
-msgstr ""
-
-#. Label of the file_attachments_section (Section Break) field in DocType 'E
-#. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json
-msgid "File Attachments"
 msgstr ""
 
 #. Label of the file_section_section (Section Break) field in DocType 'E
@@ -459,32 +386,13 @@ msgstr ""
 msgid "Importing Code Lists"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:84
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:165
+#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:72
 msgid "Invalid attachment file"
 msgstr ""
 
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:610
 #, python-brace-format
 msgid "Invoice line {0} has zero quantity but a non-zero amount."
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:688
-#, python-brace-format
-msgid "Legacy embed migration failed for {0}"
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:699
-#, python-brace-format
-msgid "Legacy embed migration in progress: {0} of {1} invoices processed."
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:226
-msgid "Legacy embed not migrated"
-msgstr ""
-
-#: eu_einvoice/custom_fields.py:166
-msgid "Legacy single-attachment field. Enable Multiple Attachment Embedding in E Invoice Settings to use the Embedded Documents table for one or more attachments."
 msgstr ""
 
 #. Label of the line_total (Currency) field in DocType 'E Invoice Import'
@@ -497,42 +405,10 @@ msgstr ""
 msgid "Link to {0}"
 msgstr ""
 
-#. Label of the btn_migrate_attachments_to_table (Button) field in DocType 'E
-#. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.js:12
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json
-msgid "Migrate Existing Attachments to Table"
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:486
-#, python-brace-format
-msgid "Migrated {0} Sales Invoice(s)."
-msgstr ""
-
-#. Description of the 'Migrate Existing Attachments to Table' (Button) field in
-#. DocType 'E Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json
-msgid "Migrates files linked in the legacy field <b>einvoice_embedded_document</b> to the <b>Embedded Documents</b> table. Opens a dialog where you can choose whether unresolvable legacy file links are skipped (left unchanged, logged) or removed from the field."
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:612
-#, python-brace-format
-msgid "Migration already queued. Track progress in {0}."
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:606
-#, python-brace-format
-msgid "Migration queued. Track progress in {0}."
-msgstr ""
-
 #. Label of the monetary_summation_section (Section Break) field in DocType 'E
 #. Invoice Import'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json
 msgid "Monetary Summation"
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.js:17
-msgid "Move legacy <b>Embedded Document</b> links into the <b>Embedded Documents</b> table for all Sales Invoices."
 msgstr ""
 
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:530
@@ -551,7 +427,7 @@ msgstr ""
 
 #. Description of the 'Display Name' (Data) field in DocType 'E Invoice
 #. Attachment Row'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_attachment_row/e_invoice_attachment_row.json
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_attachment_row/e_invoice_attachment_row.json:23
 msgid "Optional label for print formats only. CII/XML embed uses File Name, not this field."
 msgstr ""
 
@@ -588,7 +464,7 @@ msgstr ""
 msgid "Please note the validation errors of the e-invoice."
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/sales_invoice.js:61
+#: eu_einvoice/european_e_invoice/custom/sales_invoice.js:73
 msgid "Please save the Sales Invoice before attaching files."
 msgstr ""
 
@@ -617,23 +493,10 @@ msgstr ""
 msgid "Purchase Order Row"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.js:40
-msgid "Queuing migration..."
-msgstr ""
-
 #. Label of the rate_applicable_percent (Percent) field in DocType 'E Invoice
 #. Trade Tax'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_trade_tax/e_invoice_trade_tax.json
 msgid "Rate Applicable Percent"
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.js:24
-msgid "Remove broken legacy file links"
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:465
-#, python-brace-format
-msgid "Removed broken legacy embedded document link from field `einvoice_embedded_document` for Sales Invoice {0}"
 msgstr ""
 
 #. Label of the sales_invoice_number_field (Autocomplete) field in DocType 'E
@@ -642,7 +505,7 @@ msgstr ""
 msgid "Sales Invoice Number Field"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/sales_invoice.js:60
+#: eu_einvoice/european_e_invoice/custom/sales_invoice.js:72
 msgid "Save required"
 msgstr ""
 
@@ -718,10 +581,6 @@ msgstr ""
 msgid "Settlement"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.js:31
-msgid "Start migration"
-msgstr ""
-
 #: eu_einvoice/custom_fields.py:28
 msgid "Supplier Invoice File"
 msgstr ""
@@ -731,18 +590,9 @@ msgstr ""
 msgid "Tax Basis Total"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:221
-#, python-brace-format
-msgid "The Embedded Document has not been migrated to the Embedded Documents table yet. Wait for the background migration to finish or ask a System Manager to run Migrate attachments to table on {0}."
-msgstr ""
-
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:540
 #, python-brace-format
 msgid "The format of the uploaded file ({0}) is not supported for E-Invoices. Please upload a valid E-Invoice file or create a regular Purchase Invoice manually instead."
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:309
-msgid "The legacy embedded document was moved to the Embedded Documents table."
 msgstr ""
 
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:165
@@ -760,11 +610,6 @@ msgstr ""
 
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:169
 msgid "UBL invoices are not supported. Please upload a CII or ZUGFeRD e-invoice, or create a regular Purchase Invoice manually instead."
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:349
-#, python-brace-format
-msgid "Unable to migrate embedded document from legacy field `einvoice_embedded_document` to `einvoice_attachments` table for Sales Invoice {0}"
 msgstr ""
 
 #. Label of the unit_code (Data) field in DocType 'E Invoice Item'
@@ -835,33 +680,20 @@ msgstr ""
 msgid "Warning Message"
 msgstr ""
 
-#. Description of the 'Enable Multiple Attachment Embedding into Invoice
-#. PDF/XML' (Check) field in DocType 'E Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json
-msgid ""
-"When enabled, users can add multiple extra files on <b>Sales Invoice</b> to embed as attachments in the e-invoice XML.<br>\n"
-"This adds an additional child table to Sales Invoice and <b>cannot be disabled</b> once enabled. Saving the setting enqueues a migration job that migrates all legacy embedded documents into the new table. "
-msgstr ""
-
 #. Label of the section_break_yldr (Section Break) field in DocType 'E Invoice
 #. Settings'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json
 msgid "XML Settings"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:56
+#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:44
 #, python-brace-format
 msgid "row #{0}"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:271
+#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:154
 #, python-brace-format
 msgid "row #{0} ({1})"
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:719
-#, python-brace-format
-msgid "{0} Migration finished."
 msgstr ""
 
 #: eu_einvoice/european_e_invoice/custom/sales_invoice.py:835

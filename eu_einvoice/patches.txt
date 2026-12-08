@@ -10,3 +10,4 @@ eu_einvoice.patches.set_profile_in_sales_invoice # 3
 eu_einvoice.patches.set_profile_in_import
 eu_einvoice.patches.set_default_settings
 eu_einvoice.patches.set_is_einvoice_on_files
+eu_einvoice.patches.migrate_embedded_document_to_table
