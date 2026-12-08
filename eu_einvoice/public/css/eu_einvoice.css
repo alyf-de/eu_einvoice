@@ -17,6 +17,23 @@
 	color: var(--text-color);
 }
 
+/* Result of the E Invoice Protocol. After :hover, so that the color stays on hover. */
+.eu-einvoice-view-btn.is-valid {
+	color: var(--green-500);
+}
+
+.eu-einvoice-view-btn.is-invalid {
+	color: var(--red-500);
+}
+
+.eu-einvoice-view-btn.is-unsupported {
+	color: var(--gray-500);
+}
+
+.eu-einvoice-view-btn.is-error {
+	color: var(--orange-500);
+}
+
 .attachment-row.eu-einvoice-has-viewer .data-pill > div.flex {
 	/* filename may ellipsis; viewer icon + X stay outside this flex child */
 	min-width: 0;

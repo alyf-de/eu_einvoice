@@ -34,7 +34,7 @@ app_include_js = [
 	"/assets/eu_einvoice/js/viewer.js",
 ]
 
-# Desk boot: DocTypes whose forms show the e-invoice viewer icon on attachments
+# Desk boot: DocTypes whose forms show the e-invoice viewer icon and the protocol result
 extend_bootinfo = "eu_einvoice.boot.boot_session"
 
 # include js, css files in header of web template
@@ -156,6 +156,16 @@ after_install = "eu_einvoice.install.after_install"
 doc_events = {
 	"File": {
 		"after_insert": "eu_einvoice.european_e_invoice.viewer.set_is_einvoice",
+		"on_update": "eu_einvoice.european_e_invoice.protocol.maybe_validate_protocol_on_attach",
+		"on_trash": "eu_einvoice.european_e_invoice.protocol.delete_protocol_for_file",
+	},
+	# After Frappe's on_update "*" attach_files_to_document (owned orphans via db.set_value).
+	# DocType-specific on_update runs before that wildcard, so use on_change instead.
+	"E Invoice Import": {
+		"on_change": "eu_einvoice.european_e_invoice.protocol.maybe_validate_protocol_on_parent_attach",
+	},
+	"Purchase Invoice": {
+		"on_change": "eu_einvoice.european_e_invoice.protocol.maybe_validate_protocol_on_parent_attach",
 	},
 	"Sales Invoice": {
 		"validate": "eu_einvoice.european_e_invoice.einvoice.validate_doc",
@@ -214,7 +224,10 @@ override_whitelisted_methods = {
 # Ignore links to specified DocTypes when deleting documents
 # -----------------------------------------------------------
 
-# ignore_links_on_delete = ["Communication", "ToDo"]
+# A Protocol's reference link must not block deletion of the invoice / import.
+# Frappe deletes the attached Files with the document, and each File takes its
+# protocol with it (delete_protocol_for_file).
+ignore_links_on_delete = ["E Invoice Protocol"]
 
 # Request Events
 # ----------------

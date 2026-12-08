@@ -70,3 +70,7 @@ eInvoice validation can be time-consuming. Use **E Invoice Settings** to configu
   - *Error Message*: Block save/submit and show errors
 
 If you use a separate field for the sales invoice number, configure the field name in **E Invoice Settings** -> **Sales Invoice Number**.
+
+### Protocol
+
+The validation of received e-invoice files needs no setup. See [Protocol](/app/docs/en/eu_einvoice/protocol).

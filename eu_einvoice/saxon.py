@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import os
 import threading
+from importlib.metadata import version
 from pathlib import Path
 
 from saxonche import PySaxonApiError, PySaxonProcessor
@@ -53,6 +54,11 @@ def _get_processor():
 	# Accessing this property attaches the current thread to the Saxon environment.
 	_processor.attach_current_thread
 	return _processor
+
+
+def get_saxon_version() -> str:
+	"""Return the installed saxonche package version (no processor create/release)."""
+	return f"saxonche {version('saxonche')}"
 
 
 def transform_to_string(

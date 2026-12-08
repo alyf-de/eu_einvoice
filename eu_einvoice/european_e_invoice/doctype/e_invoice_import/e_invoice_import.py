@@ -17,7 +17,6 @@ from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from lxml.etree import QName, XMLParser, XMLSyntaxError, fromstring
 
-from eu_einvoice.schematron import get_validation_errors
 from eu_einvoice.utils import EInvoiceProfile, get_profile
 
 if TYPE_CHECKING:
@@ -184,7 +183,10 @@ class EInvoiceImport(Document):
 			)
 
 		self.profile = get_profile(doc.context.guideline_parameter.id._text).value
-		self._validate_schematron(xml_bytes)
+		# Schematron runs in a queued job, which fills these fields (see protocol.py).
+		self.e_invoice_is_correct = 0
+		self.validation_errors = ""
+		self.validation_warnings = ""
 
 		self.id = stripped_text(doc.header.id)
 		self.issue_date = str(doc.header.issue_date_time)
@@ -218,37 +220,6 @@ class EInvoiceImport(Document):
 		self.parse_monetary_summation(doc.trade.settlement.monetary_summation)
 		self.parse_bank_details(doc.trade.settlement.payment_means)
 		self.parse_billing_period(doc.trade.settlement.period)
-
-	def _validate_schematron(self, xml_bytes):
-		self.validation_errors = ""
-		self.validation_warnings = ""
-		xml_string = xml_bytes.decode("utf-8")
-
-		try:
-			validation_errors, validation_warnings = get_validation_errors(
-				xml_string, EInvoiceProfile(self.profile)
-			)
-		except Exception:
-			frappe.log_error(
-				title="E Invoice schematron validation",
-				reference_doctype=self.doctype,
-				reference_name=self.name,
-			)
-			frappe.msgprint(
-				_("Could not validate E Invoice schematron. See Error Log for details."),
-				alert=True,
-				indicator="orange",
-			)
-			return
-
-		if any(validation_errors):
-			self.e_invoice_is_correct = 0
-			self.validation_errors += "\n".join(validation_errors)
-		else:
-			self.e_invoice_is_correct = 1
-
-		if any(validation_warnings):
-			self.validation_warnings += "\n".join(validation_warnings)
 
 	def parse_seller(self, seller: TradeParty):
 		# stripped, because we use them to find the Supplier

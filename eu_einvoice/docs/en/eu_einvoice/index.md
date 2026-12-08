@@ -26,4 +26,5 @@ This app cannot read or write UBL invoices. It also does not provide a special w
 - [Sales Invoice](/app/docs/en/eu_einvoice/sales-invoice)
 - [Purchase Invoice](/app/docs/en/eu_einvoice/purchase-invoice)
 - [Viewer](/app/docs/en/eu_einvoice/viewer)
+- [Protocol](/app/docs/en/eu_einvoice/protocol)
 - [Custom logic](/app/docs/en/eu_einvoice/custom-logic)

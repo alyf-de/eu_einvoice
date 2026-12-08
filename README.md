@@ -21,6 +21,7 @@ You can also read the Markdown files in this repository:
 - [Sales Invoice](eu_einvoice/docs/en/eu_einvoice/sales-invoice.md)
 - [Purchase Invoice](eu_einvoice/docs/en/eu_einvoice/purchase-invoice.md)
 - [Viewer](eu_einvoice/docs/en/eu_einvoice/viewer.md)
+- [Protocol](eu_einvoice/docs/en/eu_einvoice/protocol.md)
 - [Custom logic](eu_einvoice/docs/en/eu_einvoice/custom-logic.md)
 
 ## Installation

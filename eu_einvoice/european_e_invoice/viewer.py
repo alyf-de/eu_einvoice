@@ -16,6 +16,7 @@ from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import im
 	xml_bytes_from_file_doc,
 )
 from eu_einvoice.european_e_invoice.einvoice import get_einvoice
+from eu_einvoice.european_e_invoice.protocol import protocol_name_for_file
 from eu_einvoice.saxon import UnsafeXMLError
 from eu_einvoice.visualization import XMLTooLargeError, detect_einvoice_format, render_einvoice_html
 
@@ -120,11 +121,14 @@ def render_from_document(doctype: str, name: str, lang: str | None = None) -> di
 @frappe.whitelist(methods=["GET", "POST"])
 @frappe.read_only()
 def render_from_file(file_name: str, lang: str | None = None) -> dict:
-	"""Return the HTML visualization of a **File** document."""
+	"""Return the HTML visualization of a **File** document and the name of its protocol."""
 	file_doc = frappe.get_doc("File", file_name)
 	file_doc.check_permission("read")
 	xml_bytes = _xml_from_file_doc(file_doc)
-	return {"html": _safe_render(xml_bytes, lang)}
+	return {
+		"html": _safe_render(xml_bytes, lang),
+		"protocol": protocol_name_for_file(file_doc.name),
+	}
 
 
 def _safe_render(xml_bytes: bytes, lang: str | None) -> str:

@@ -26,18 +26,24 @@ eu_einvoice.viewer = {
 				if (!r.message) {
 					return;
 				}
-				eu_einvoice.viewer._show_dialog(r.message.html);
+				eu_einvoice.viewer._show_dialog(r.message.html, r.message.protocol);
 			},
 		});
 	},
 
-	_show_dialog: function (html) {
+	_show_dialog: function (html, protocol) {
 		const dialog = new frappe.ui.Dialog({
 			title: __("E-Invoice Viewer"),
 			size: "extra-large",
 		});
 		// Drop the iframe (it holds the full HTML) once the dialog is closed.
 		dialog.on("hidden", () => dialog.$wrapper.remove());
+		if (protocol) {
+			dialog.set_primary_action(__("Open Protocol"), () => {
+				dialog.hide();
+				frappe.set_route("Form", "E Invoice Protocol", protocol);
+			});
+		}
 		const iframe = document.createElement("iframe");
 		// No allow-same-origin: srcdoc would share Desk origin and enable parent XSS.
 		// allow-scripts: KoSIT tab UI. allow-downloads: embedded attachment save.
@@ -83,11 +89,33 @@ eu_einvoice.viewer = {
 		eu_einvoice.viewer._decorate_attach_fields(frm);
 	},
 
-	_eye_button: function (file_name) {
+	/**
+	 * Results of the E Invoice Protocols of these files: {file_name: result}.
+	 * A file without a protocol (or a user without permission) has no entry.
+	 */
+	_protocol_results: async function (frm, file_names) {
+		const protocol_doctypes = frappe.boot?.eu_einvoice?.protocol_doctypes || [];
+		if (!protocol_doctypes.includes(frm.doctype)) {
+			return {};
+		}
+		return frappe.xcall("eu_einvoice.european_e_invoice.protocol.protocol_results", {
+			file_names: file_names,
+		});
+	},
+
+	_eye_button: function (file_name, result) {
 		// span (not <a>/<button>): sidebar pills are already <button> elements
 		const label = frappe.utils.escape_html(__("View e-Invoice"));
+		// The icon has the color of the protocol result. No protocol: no color.
+		const status_class =
+			{
+				Valid: "is-valid",
+				Invalid: "is-invalid",
+				Unsupported: "is-unsupported",
+				Error: "is-error",
+			}[result] || "";
 		const $btn =
-			$(`<span class="eu-einvoice-view-btn" role="button" tabindex="0" title="${label}" aria-label="${label}">
+			$(`<span class="eu-einvoice-view-btn ${status_class}" role="button" tabindex="0" title="${label}" aria-label="${label}">
 			${frappe.utils.icon("eye", "sm")}
 		</span>`);
 		const open = (event) => {
@@ -120,8 +148,12 @@ eu_einvoice.viewer = {
 			attached_to_doctype: frm.doctype,
 			attached_to_name: docname,
 		});
+		if (!viewable?.length) {
+			return;
+		}
+		const results = await eu_einvoice.viewer._protocol_results(frm, viewable);
 		// The form can show another document by now
-		if (!viewable?.length || frm.doc.name !== docname) {
+		if (frm.doc.name !== docname) {
 			return;
 		}
 
@@ -138,7 +170,7 @@ eu_einvoice.viewer = {
 			// Sibling of the truncated label flex, immediately left of the remove (X) control
 			$row.addClass("eu-einvoice-has-viewer");
 			const $pill = $row.find(".data-pill");
-			const $btn = eu_einvoice.viewer._eye_button(attachment.name);
+			const $btn = eu_einvoice.viewer._eye_button(attachment.name, results[attachment.name]);
 			const $remove = $pill.children(".remove-btn");
 			if ($remove.length) {
 				$remove.before($btn);
@@ -176,8 +208,12 @@ eu_einvoice.viewer = {
 			attached_to_doctype: frm.doctype,
 			attached_to_name: docname,
 		});
+		if (!file_names?.length) {
+			return;
+		}
+		const results = await eu_einvoice.viewer._protocol_results(frm, file_names);
 		// The form can show another document by now
-		if (!file_names?.length || frm.doc.name !== docname) {
+		if (frm.doc.name !== docname) {
 			return;
 		}
 
@@ -204,7 +240,7 @@ eu_einvoice.viewer = {
 				return;
 			}
 			$link.closest(".attached-file").addClass("eu-einvoice-has-viewer");
-			$link.after(eu_einvoice.viewer._eye_button(file_name));
+			$link.after(eu_einvoice.viewer._eye_button(file_name, results[file_name]));
 		});
 	},
 };
