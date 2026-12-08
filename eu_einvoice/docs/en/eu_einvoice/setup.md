@@ -73,6 +73,4 @@ If you use a separate field for the sales invoice number, configure the field na
 
 ### Protocol
 
-**E Invoice Protocol** is created automatically when an e-invoice **File** is attached to **E Invoice Import** or **Purchase Invoice**. There is nothing to configure on **E Invoice Settings** for protocol.
-
-See [Viewer and Protocol](/app/docs/en/eu_einvoice/viewer-and-protocol).
+The validation of received e-invoice files needs no setup. See [Protocol](/app/docs/en/eu_einvoice/protocol).

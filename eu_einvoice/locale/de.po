@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: European e-Invoice VERSION\n"
 "Report-Msgid-Bugs-To: hallo@alyf.de\n"
-"POT-Creation-Date: 2026-12-07 21:47+0053\n"
+"POT-Creation-Date: 2026-12-08 01:09+0053\n"
 "PO-Revision-Date: 2026-02-05 11:13+0100\n"
 "Last-Translator: hallo@alyf.de\n"
 "Language: de\n"
@@ -40,7 +40,7 @@ msgstr "Aktion bei Validierungsfehler beim Buchen"
 msgid "Actual Amount"
 msgstr "Tatsächlicher Betrag"
 
-#: eu_einvoice/custom_fields.py:161
+#: eu_einvoice/custom_fields.py:171
 msgid "Additional supporting document to be embedded in the e-invoice file."
 msgstr "Zusätzliches Dokument, das in die E-Rechnung eingebettet werden soll."
 
@@ -55,7 +55,7 @@ msgstr "Vereinbarung"
 msgid "Allowance Total"
 msgstr "Abschläge gesamt"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:110
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:109
 msgid "An E Invoice Import with the same Invoice ID and Supplier already exists."
 msgstr "Eine E-Rechnung mit der gleichen Rechnungs-ID und Lieferanten existiert bereits."
 
@@ -159,8 +159,8 @@ msgstr "Käufer-Name"
 msgid "Buyer Postcode"
 msgstr "Käufer-Postleitzahl"
 
-#: eu_einvoice/custom_fields.py:42 eu_einvoice/custom_fields.py:116
-#: eu_einvoice/custom_fields.py:126
+#: eu_einvoice/custom_fields.py:52 eu_einvoice/custom_fields.py:126
+#: eu_einvoice/custom_fields.py:136
 msgid "Buyer Reference"
 msgstr "Käufer-Referenz"
 
@@ -178,11 +178,11 @@ msgstr "E-Rechnung konnte nicht erstellt werden."
 msgid "Cannot validate E Invoice schematron."
 msgstr "E-Rechnung konnte nicht validiert werden."
 
-#: eu_einvoice/european_e_invoice/protocol.py:249
+#: eu_einvoice/european_e_invoice/protocol.py:247
 msgid "Cannot validate a folder or remote file."
 msgstr "Ein Ordner oder eine Remote-Datei kann nicht validiert werden."
 
-#: eu_einvoice/european_e_invoice/viewer.py:278
+#: eu_einvoice/european_e_invoice/viewer.py:158
 msgid "Cannot visualize a folder or remote file."
 msgstr "Ein Ordner oder eine Remote-Datei kann nicht visualisiert werden."
 
@@ -197,13 +197,9 @@ msgstr "Zuschläge gesamt"
 msgid "Configure this if you are storing  custom invoice numbers in a field other than <code>name</code>."
 msgstr "Konfigurieren Sie dies, wenn Sie benutzerdefinierte Rechnungsnummern in einem anderen Feld als <code>name</code> speichern."
 
-#: eu_einvoice/european_e_invoice/viewer.py:149
+#: eu_einvoice/european_e_invoice/viewer.py:145
 msgid "Could not render e-invoice visualization. See Error Log for details."
 msgstr "E-Rechnungs-Visualisierung konnte nicht gerendert werden. Details im Fehlerlog."
-
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:242
-msgid "Could not validate E Invoice schematron. See Error Log for details."
-msgstr "E-Rechnung konnte nicht validiert werden. Details im Fehlerlog."
 
 #. Label of the create_item (Button) field in DocType 'E Invoice Item'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_item/e_invoice_item.json:128
@@ -254,21 +250,21 @@ msgstr "E-Rechnungsformat"
 
 #. Name of a DocType
 #. Label of a Workspace Sidebar Item
-#: eu_einvoice/custom_fields.py:19
+#: eu_einvoice/custom_fields.py:29
 #: eu_einvoice/european_e_invoice/custom/purchase_order.js:5
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:558
 #: eu_einvoice/workspace_sidebar/e_invoicing.json:15
 msgid "E Invoice Import"
 msgstr "E-Rechnungs-Import"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:867
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:807
 #, python-brace-format
 msgid "E Invoice Import {0} does not exist"
 msgstr "E-Rechnungs-Import {0} existiert nicht"
 
 #. Label of the e_invoice_is_correct (Check) field in DocType 'E Invoice
 #. Import'
-#: eu_einvoice/custom_fields.py:165
+#: eu_einvoice/custom_fields.py:175
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:342
 msgid "E Invoice Is Correct"
 msgstr "E-Rechnung ist korrekt"
@@ -283,7 +279,7 @@ msgstr "E-Rechnungs-Position"
 msgid "E Invoice Payment Term"
 msgstr "E-Rechnungs-Zahlungsbedingung"
 
-#: eu_einvoice/custom_fields.py:48 eu_einvoice/custom_fields.py:147
+#: eu_einvoice/custom_fields.py:58 eu_einvoice/custom_fields.py:157
 msgid "E Invoice Profile"
 msgstr "E-Rechnungs-Profil"
 
@@ -314,8 +310,8 @@ msgstr "Namensmuster für E-Rechnungs-XML-Datei fehlgeschlagen"
 msgid "E Invoice is not correct"
 msgstr "E-Rechnung ist nicht korrekt"
 
-#: eu_einvoice/custom_fields.py:36 eu_einvoice/custom_fields.py:72
-#: eu_einvoice/custom_fields.py:94 eu_einvoice/custom_fields.py:134
+#: eu_einvoice/custom_fields.py:46 eu_einvoice/custom_fields.py:82
+#: eu_einvoice/custom_fields.py:104 eu_einvoice/custom_fields.py:144
 msgid "E Invoicing"
 msgstr "E-Rechnung"
 
@@ -324,7 +320,7 @@ msgstr "E-Rechnung"
 msgid "E-Invoice"
 msgstr "E-Rechnung"
 
-#: eu_einvoice/public/js/utils.js:52
+#: eu_einvoice/public/js/viewer.js:36
 msgid "E-Invoice Viewer"
 msgstr "E-Rechnungs-Betrachter"
 
@@ -336,22 +332,22 @@ msgid "E-Invoicing"
 msgstr "E-Rechnungen"
 
 #: eu_einvoice/european_e_invoice/einvoice.py:85
-#: eu_einvoice/european_e_invoice/protocol.py:252
+#: eu_einvoice/european_e_invoice/protocol.py:250
 #, python-brace-format
 msgid "E-invoices are not supported for {0}"
 msgstr "E-Rechnungen werden für {0} nicht unterstützt"
 
-#: eu_einvoice/custom_fields.py:63 eu_einvoice/custom_fields.py:85
-#: eu_einvoice/custom_fields.py:107
+#: eu_einvoice/custom_fields.py:73 eu_einvoice/custom_fields.py:95
+#: eu_einvoice/custom_fields.py:117
 msgid "Electronic Address"
 msgstr "Elektronische Adresse"
 
-#: eu_einvoice/custom_fields.py:56 eu_einvoice/custom_fields.py:78
-#: eu_einvoice/custom_fields.py:100
+#: eu_einvoice/custom_fields.py:66 eu_einvoice/custom_fields.py:88
+#: eu_einvoice/custom_fields.py:110
 msgid "Electronic Address Scheme"
 msgstr "Schema der elektronischen Adresse"
 
-#: eu_einvoice/custom_fields.py:157
+#: eu_einvoice/custom_fields.py:167
 msgid "Embedded Document"
 msgstr "Eingebettetes Dokument"
 
@@ -376,11 +372,11 @@ msgstr "Feld '{0}' muss vom Typ 'Anhängen' sein. Aktueller Typ: {1}"
 msgid "File Section"
 msgstr "Datei-Abschnitt"
 
-#: eu_einvoice/european_e_invoice/viewer.py:281
+#: eu_einvoice/european_e_invoice/viewer.py:161
 msgid "File has no content."
 msgstr "Datei hat keinen Inhalt."
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:604
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:565
 msgid "File not found."
 msgstr "Datei nicht gefunden."
 
@@ -412,17 +408,21 @@ msgstr ""
 msgid "Invoice Profile"
 msgstr "Rechnungsprofil"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:679
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:619
 #, python-brace-format
 msgid "Invoice line {0} has zero quantity but a non-zero amount."
 msgstr "Rechnungsposition {0} hat die Menge 0, aber einen von 0 verschiedenen Betrag."
+
+#: eu_einvoice/custom_fields.py:19
+msgid "Is E-Invoice"
+msgstr ""
 
 #. Label of the line_total (Currency) field in DocType 'E Invoice Import'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:404
 msgid "Line Total"
 msgstr "Zeilensumme"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.js:85
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.js:79
 #, python-brace-format
 msgid "Link to {0}"
 msgstr "Mit {0} verknüpfen"
@@ -444,20 +444,11 @@ msgstr "Nachrichtenanzahl"
 msgid "Monetary Summation"
 msgstr "Gesamtbeträge"
 
-#: eu_einvoice/european_e_invoice/viewer.py:245
-#, python-brace-format
-msgid "No e-invoice XML found for {0}"
-msgstr "Keine E-Rechnungs-XML für {0} gefunden"
-
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:639
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:579
 msgid "No machine-readable data was found in the PDF file. You can create a regular Purchase Invoice manually instead."
 msgstr "In der PDF-Datei wurden keine maschinenlesbaren Daten gefunden. Sie können stattdessen eine reguläre Eingangsrechnung manuell erstellen."
 
-#: eu_einvoice/european_e_invoice/viewer.py:268
-msgid "No permission to access this file."
-msgstr "Sie haben keine Berechtigung, auf diese Datei zuzugreifen."
-
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:641
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:581
 msgid "Not an E-Invoice"
 msgstr "Keine E-Rechnung"
 
@@ -467,7 +458,7 @@ msgstr "Keine E-Rechnung"
 msgid "On submit, only for E Invoice Profile \"XRECHNUNG\""
 msgstr "Nur bei E-Rechnungs-Profil \"XRECHNUNG\" beim Buchen"
 
-#: eu_einvoice/public/js/utils.js:56
+#: eu_einvoice/public/js/viewer.js:42
 msgid "Open Protocol"
 msgstr "Protokoll öffnen"
 
@@ -494,11 +485,11 @@ msgstr ""
 msgid "Payment Means"
 msgstr "Zahlungsmittel"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:125
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:124
 msgid "Please create or select a supplier before submitting"
 msgstr "Bitte vor dem Buchen einen Lieferanten auswählen oder erstellen."
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:131
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:130
 msgid "Please map all invoice lines to an item before submitting"
 msgstr "Bitte vor dem Buchen alle Positionen einem Artikel zuordnen."
 
@@ -506,7 +497,7 @@ msgstr "Bitte vor dem Buchen alle Positionen einem Artikel zuordnen."
 msgid "Please note the validation errors of the e-invoice."
 msgstr "Bitte beachten Sie die Validierungsfehler der E-Rechnung."
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:128
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:127
 msgid "Please select a company before submitting"
 msgstr "Bitte vor dem Buchen ein Unternehmen auswählen."
 
@@ -521,7 +512,7 @@ msgstr "Produktbeschreibung"
 msgid "Product Name"
 msgstr "Produktname"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:861
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:801
 #, python-brace-format
 msgid "Purchase Invoice {0} is already linked to E Invoice Import {1}"
 msgstr "Eingangsrechnung {0} ist bereits mit E-Rechnungs-Import {1} verknüpft"
@@ -541,7 +532,7 @@ msgstr "Validierung wird eingereiht…"
 msgid "Rate Applicable Percent"
 msgstr "Anwendbarer Prozentsatz"
 
-#: eu_einvoice/public/js/utils.js:40
+#: eu_einvoice/public/js/viewer.js:24
 msgid "Rendering e-invoice…"
 msgstr "E-Rechnung wird gerendert…"
 
@@ -635,6 +626,10 @@ msgstr "Verkäufer-Produkt-ID"
 msgid "Seller Tax ID"
 msgstr "Verkäufer-Steuer-ID"
 
+#: eu_einvoice/custom_fields.py:23
+msgid "Set once when the file is uploaded."
+msgstr ""
+
 #. Label of the settlement_tab (Tab Break) field in DocType 'E Invoice Import'
 #. Label of the settlement_section (Section Break) field in DocType 'E Invoice
 #. Item'
@@ -643,7 +638,7 @@ msgstr "Verkäufer-Steuer-ID"
 msgid "Settlement"
 msgstr "Ausgleich"
 
-#: eu_einvoice/custom_fields.py:28
+#: eu_einvoice/custom_fields.py:38
 msgid "Supplier Invoice File"
 msgstr "Lieferantenrechnungsdatei"
 
@@ -652,24 +647,28 @@ msgstr "Lieferantenrechnungsdatei"
 msgid "Tax Basis Total"
 msgstr "Steuerbasis gesamt"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:649
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:589
 #, python-brace-format
 msgid "The format of the uploaded file ({0}) is not supported for E-Invoices. Please upload a valid E-Invoice file or create a regular Purchase Invoice manually instead."
 msgstr "Das Format der hochgeladenen Datei ({0}) wird für E-Rechnungen nicht unterstützt. Bitte laden Sie eine gültige E-Rechnungsdatei hoch oder erstellen Sie stattdessen eine reguläre Eingangsrechnung manuell."
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:588
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:548
 msgid "The uploaded file contains a document type definition (DOCTYPE). This is not allowed."
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:584
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:544
 msgid "The uploaded file does not contain valid XML data."
 msgstr "Die hochgeladene Datei enthält keine gültige XML-Daten."
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:180
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:179
 msgid "The uploaded file is not a Cross-Industry-Invoice (CII). Please upload a valid CII or ZUGFeRD e-invoice, or create a regular Purchase Invoice manually instead."
 msgstr "Die hochgeladene Datei ist keine Cross-Industry-Invoice (CII). Bitte laden Sie eine gültige CII- oder ZUGFeRD-E-Rechnung hoch, oder erstellen Sie stattdessen manuell eine Eingangsrechnung."
 
-#: eu_einvoice/european_e_invoice/protocol.py:245
+#: eu_einvoice/european_e_invoice/viewer.py:140
+msgid "This e-invoice is too large to be visualized."
+msgstr ""
+
+#: eu_einvoice/european_e_invoice/protocol.py:243
 msgid "This protocol has no linked File."
 msgstr "Dieses Protokoll hat keine verknüpfte Datei."
 
@@ -678,7 +677,7 @@ msgstr "Dieses Protokoll hat keine verknüpfte Datei."
 msgid "Total Prepaid"
 msgstr "Vorausbezahlt"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:168
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:167
 msgid "UBL invoices are not supported. Please upload a CII or ZUGFeRD e-invoice, or create a regular Purchase Invoice manually instead."
 msgstr "UBL-Rechnungen werden nicht unterstützt. Bitte laden Sie eine CII- oder ZUGFeRD-E-Rechnung hoch, oder erstellen Sie stattdessen manuell eine Eingangsrechnung."
 
@@ -693,16 +692,16 @@ msgstr "Einheits-Code"
 msgid "Unsupported"
 msgstr "Nicht unterstützt"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:170
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:182
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:169
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:181
 msgid "Unsupported e-invoice format"
 msgstr "Nicht unterstütztes E-Rechnungsformat"
 
-#: eu_einvoice/european_e_invoice/viewer.py:146
+#: eu_einvoice/european_e_invoice/viewer.py:142
 msgid "Unsupported e-invoice format for visualization."
 msgstr "Nicht unterstütztes E-Rechnungsformat für die Visualisierung."
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:651
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:591
 msgid "Unsupported file format"
 msgstr "Nicht unterstütztes Dateiformat"
 
@@ -749,7 +748,7 @@ msgstr "Validierungsdetails"
 
 #. Label of the validation_errors (Text) field in DocType 'E Invoice Import'
 #. Label of the validation_errors (Text) field in DocType 'E Invoice Protocol'
-#: eu_einvoice/custom_fields.py:175
+#: eu_einvoice/custom_fields.py:185
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:325
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:205
 msgid "Validation Errors"
@@ -764,13 +763,13 @@ msgstr "Validierungs-Zeitstempel"
 #. Label of the validation_warnings (Text) field in DocType 'E Invoice Import'
 #. Label of the validation_warnings (Text) field in DocType 'E Invoice
 #. Protocol'
-#: eu_einvoice/custom_fields.py:185
+#: eu_einvoice/custom_fields.py:195
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:465
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.json:212
 msgid "Validation Warnings"
 msgstr "Validierungswarnungen"
 
-#: eu_einvoice/european_e_invoice/protocol.py:528
+#: eu_einvoice/european_e_invoice/protocol.py:499
 msgid "Validation job failed. See Error Log for details."
 msgstr "Validierungsauftrag fehlgeschlagen. Details im Fehlerlog."
 
@@ -789,9 +788,8 @@ msgid "Validator Version"
 msgstr "Validator-Version"
 
 #: eu_einvoice/european_e_invoice/custom/sales_invoice.js:23
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.js:73
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_protocol/e_invoice_protocol.js:11
-#: eu_einvoice/public/js/utils.js:160 eu_einvoice/public/js/utils.js:162
+#: eu_einvoice/public/js/viewer.js:108
 msgid "View e-Invoice"
 msgstr "E-Rechnung anzeigen"
 
@@ -818,11 +816,11 @@ msgstr "XML-Hash"
 msgid "XML Settings"
 msgstr "XML-Einstellungen"
 
-#: eu_einvoice/european_e_invoice/viewer.py:144
+#: eu_einvoice/european_e_invoice/viewer.py:138
 msgid "XML with a DOCTYPE declaration cannot be visualized."
 msgstr "XML mit einer DOCTYPE-Deklaration kann nicht visualisiert werden."
 
-#: eu_einvoice/european_e_invoice/protocol.py:252
+#: eu_einvoice/european_e_invoice/protocol.py:250
 msgid "this file"
 msgstr "diese Datei"
 

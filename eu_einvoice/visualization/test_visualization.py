@@ -7,6 +7,7 @@ from pathlib import Path
 from frappe.tests import UnitTestCase
 from saxonche import PySaxonProcessor
 
+from eu_einvoice import saxon as saxon_runtime
 from eu_einvoice.saxon import UnsafeXMLError
 from eu_einvoice.visualization import (
 	MAX_XML_LENGTH,
@@ -70,6 +71,16 @@ class TestVisualization(UnitTestCase):
 		self.assertIn("eu-einvoice-viewer-override", html)
 		self.assertIn("Content-Security-Policy", html)
 
+	def test_language_switch_keeps_the_compiled_stylesheets(self):
+		xml = (FIXTURES / "included-notes-bg-1-uncefact.xml").read_text()
+		for lang in ("en", "de", "en"):
+			self.assertIn(f'lang="{lang}"', render_einvoice_html(xml, lang=lang))
+
+		html_stylesheets = [
+			key for key in saxon_runtime._executables if key[0].endswith("xrechnung-html.xsl")
+		]
+		self.assertEqual(len(html_stylesheets), 2)
+
 	def test_render_ubl_html(self):
 		xml = (FIXTURES / "maxRechnung_ubl.xml").read_text()
 		html = render_einvoice_html(xml, lang="de")
@@ -95,29 +106,29 @@ class TestVisualization(UnitTestCase):
 		self.assertIn("Lieferung online=ja, Tarif only=5 src='x'", html)
 		self.assertIn("Content-Security-Policy", html)
 
-	def _secret_file_uri(self, secret: str) -> str:
+	def _local_file_uri(self, marker: str) -> str:
 		"""file:// URI of a temporary file that an XXE entity could read."""
 		directory = tempfile.TemporaryDirectory()
 		self.addCleanup(directory.cleanup)
-		path = Path(directory.name) / "secret.txt"
-		path.write_text(secret)
+		path = Path(directory.name) / "local.txt"
+		path.write_text(marker)
 		return path.resolve().as_uri()
 
 	def test_xxe_file_entity_rejected_by_saxon(self):
 		"""Regression: DOCTYPE XXE must be rejected via Saxon DISALLOW_DOCTYPE."""
-		secret = "xxe-secret-4f1c9a"
-		poisoned = _cii_with_xxe_note(self._secret_file_uri(secret))
+		marker = "xxe-marker-4f1c9a"
+		poisoned = _cii_with_xxe_note(self._local_file_uri(marker))
 
 		# Without DISALLOW_DOCTYPE, Saxon still expands (documents engine behaviour).
 		with PySaxonProcessor(license=False) as proc:
 			raw = proc.parse_xml(xml_text=poisoned)
-			self.assertIn(secret, raw.to_string())
+			self.assertIn(marker, raw.to_string())
 
 		with self.assertRaises(UnsafeXMLError):
 			render_einvoice_html(poisoned, lang="en")
 
 	def test_xxe_file_entity_rejected_in_transform(self):
-		poisoned = _cii_with_xxe_note(self._secret_file_uri("xxe-secret-4f1c9a"))
+		poisoned = _cii_with_xxe_note(self._local_file_uri("xxe-marker-4f1c9a"))
 		with self.assertRaises(UnsafeXMLError):
 			transform_xml(poisoned, "cii-xr.xsl")
 

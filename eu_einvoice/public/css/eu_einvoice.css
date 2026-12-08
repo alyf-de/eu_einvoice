@@ -1,4 +1,4 @@
-/* File status icon after the file name (not before / not inside the truncated label) */
+/* Viewer icon after the file name (not before / not inside the truncated label) */
 .eu-einvoice-view-btn {
 	display: inline-flex;
 	align-items: center;
@@ -13,44 +13,29 @@
 	stroke: currentColor;
 }
 
-.eu-einvoice-view-btn.is-valid {
-	color: var(--green-500);
+.eu-einvoice-view-btn:hover {
+	color: var(--text-color);
 }
 
-.eu-einvoice-view-btn.is-valid:hover {
-	color: var(--green-600, var(--green-500));
+/* Result of the E Invoice Protocol. After :hover, so that the color stays on hover. */
+.eu-einvoice-view-btn.is-valid {
+	color: var(--green-500);
 }
 
 .eu-einvoice-view-btn.is-invalid {
 	color: var(--red-500);
 }
 
-.eu-einvoice-view-btn.is-invalid:hover {
-	color: var(--red-600, var(--red-500));
-}
-
 .eu-einvoice-view-btn.is-unsupported {
-	color: var(--gray-500, var(--text-muted));
-}
-
-.eu-einvoice-view-btn.is-unsupported:hover {
-	color: var(--gray-600, var(--text-color));
+	color: var(--gray-500);
 }
 
 .eu-einvoice-view-btn.is-error {
-	color: var(--orange-500, var(--yellow-600, var(--text-muted)));
-}
-
-.eu-einvoice-view-btn.is-error:hover {
-	color: var(--orange-600, var(--yellow-700, var(--text-color)));
-}
-
-.eu-einvoice-view-btn.is-pending:hover {
-	color: var(--text-color);
+	color: var(--orange-500);
 }
 
 .attachment-row.eu-einvoice-has-viewer .data-pill > div.flex {
-	/* filename may ellipsis; status icon + X stay outside this flex child */
+	/* filename may ellipsis; viewer icon + X stay outside this flex child */
 	min-width: 0;
 	flex: 1 1 auto;
 	overflow: hidden;

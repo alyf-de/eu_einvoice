@@ -1,6 +1,7 @@
 # Copyright (c) 2026, ALYF GmbH and Contributors
 # See license.txt
 
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
@@ -8,18 +9,16 @@ import frappe
 from erpnext.accounts.doctype.sales_invoice.test_sales_invoice import create_sales_invoice
 from frappe import _
 from frappe.tests import IntegrationTestCase
+from pypdf import PdfWriter
 
 from eu_einvoice.european_e_invoice import viewer as viewer_module
-from eu_einvoice.european_e_invoice.protocol import store_validation_result
 from eu_einvoice.european_e_invoice.viewer import (
-	_protocol_for_file,
 	_xml_from_file_doc,
-	files_with_protocol,
-	is_viewable_einvoice,
 	render_from_document,
 	render_from_file,
+	viewable_files,
 )
-from eu_einvoice.visualization import EInvoiceFormat
+from eu_einvoice.patches import set_is_einvoice_on_files
 
 EXTRA_TEST_RECORD_DEPENDENCIES = ["Company", "Sales Invoice"]
 
@@ -50,84 +49,81 @@ class TestEInvoiceViewer(IntegrationTestCase):
 				"is_private": 1,
 			}
 		)
-		with patch(
-			"eu_einvoice.european_e_invoice.protocol.maybe_validate_protocol_on_attach",
-			return_value=None,
-		):
-			file_doc.insert(ignore_permissions=True)
+		file_doc.insert(ignore_permissions=True)
 		return file_doc.name
 
-	def _store_valid_protocol(self, file_name: str):
-		file_doc = frappe.get_doc("File", file_name)
-		store_validation_result(
-			file_doc=file_doc,
-			xml_bytes=CII_FIXTURE.read_bytes(),
-			einvoice_format=EInvoiceFormat.CII.value,
-			invoice_profile="EN 16931",
-			errors=[],
-			warnings=[],
-		)
-
-	def test_files_with_protocol_for_readable_file(self):
+	def test_viewable_files_by_name_and_by_url(self):
 		file_name = self._make_private_xml_file()
 		file_doc = frappe.get_doc("File", file_name)
 		frappe.db.set_value(
 			"File",
 			file_name,
-			{
-				"attached_to_doctype": "Purchase Invoice",
-				"attached_to_name": "PINV-PROTO-SCOPE",
-			},
+			{"attached_to_doctype": "Purchase Invoice", "attached_to_name": "PINV-VIEWER-SCOPE"},
 			update_modified=False,
 		)
-		self._store_valid_protocol(file_name)
 
-		result = files_with_protocol([file_name])
-		self.assertEqual(result.get(file_name), "Valid")
-
-		by_url = files_with_protocol(
+		self.assertEqual(viewable_files([file_name]), [file_name])
+		by_url = viewable_files(
 			[file_doc.file_url],
 			attached_to_doctype="Purchase Invoice",
-			attached_to_name="PINV-PROTO-SCOPE",
+			attached_to_name="PINV-VIEWER-SCOPE",
 		)
-		self.assertEqual(by_url.get(file_name), "Valid")
+		self.assertEqual(by_url, [file_name])
 
-	def test_files_with_protocol_includes_candidates_without_protocol(self):
-		"""Viewer icon must appear before Schematron finishes (no protocol row yet)."""
-		file_name = self._make_private_xml_file()
-		frappe.db.set_value(
-			"File",
-			file_name,
-			{
-				"attached_to_doctype": "Purchase Invoice",
-				"attached_to_name": "PINV-NO-PROTO",
-			},
-			update_modified=False,
-		)
-		result = files_with_protocol([file_name])
-		self.assertIn(file_name, result)
-		self.assertIsNone(result[file_name])
+	def _make_file(self, file_name: str, content: bytes):
+		return frappe.get_doc(
+			{"doctype": "File", "file_name": file_name, "content": content, "is_private": 1}
+		).insert(ignore_permissions=True)
 
-	def test_is_viewable_einvoice_detects_cii_and_rejects_plain_xml(self):
-		cii = self._make_private_xml_file()
-		self.assertTrue(is_viewable_einvoice(cii))
+	def _pdf(self, embedded_xml: bytes | None = None) -> bytes:
+		writer = PdfWriter()
+		writer.add_blank_page(width=595, height=842)
+		if embedded_xml:
+			writer.add_attachment("factur-x.xml", embedded_xml)
+		buffer = BytesIO()
+		writer.write(buffer)
+		return buffer.getvalue()
 
-		plain = frappe.get_doc(
-			{
-				"doctype": "File",
-				"file_name": "plain.xml",
-				"content": b'<?xml version="1.0"?><root><id>1</id></root>',
-				"is_private": 1,
-			}
-		)
-		with patch(
-			"eu_einvoice.european_e_invoice.protocol.maybe_validate_protocol_on_attach",
-			return_value=None,
-		):
-			plain.insert(ignore_permissions=True)
-		self.assertFalse(is_viewable_einvoice(plain.name))
+	def test_is_einvoice_is_decided_when_the_file_is_created(self):
+		cii = CII_FIXTURE.read_bytes()
+		plain_xml = b'<?xml version="1.0"?><root><id>1</id></root>'
+		cases = [
+			("invoice.xml", cii, 1),
+			("invoice.pdf", self._pdf(embedded_xml=cii), 1),
+			("plain.xml", plain_xml, 0),
+			("broken.xml", b"<not closed", 0),
+			("plain.pdf", self._pdf(), 0),
+			("other-embedded.pdf", self._pdf(embedded_xml=plain_xml), 0),
+			("notes.txt", cii, 0),
+		]
+		for file_name, content, expected in cases:
+			with self.subTest(file_name=file_name):
+				file_doc = self._make_file(f"{frappe.generate_hash(length=8)}-{file_name}", content)
+				self.assertEqual(frappe.db.get_value("File", file_doc.name, "is_einvoice"), expected)
 
-	def test_files_with_protocol_scopes_url_to_parent(self):
+	def test_viewable_files_returns_only_einvoices(self):
+		invoice = self._make_file(f"{frappe.generate_hash(length=8)}.xml", CII_FIXTURE.read_bytes())
+		plain_pdf = self._make_file(f"{frappe.generate_hash(length=8)}.pdf", self._pdf())
+
+		self.assertEqual(viewable_files([invoice.name, plain_pdf.name]), [invoice.name])
+
+	def test_patch_sets_is_einvoice_for_existing_files(self):
+		invoice = self._make_file(f"{frappe.generate_hash(length=8)}.xml", CII_FIXTURE.read_bytes())
+		plain_pdf = self._make_file(f"{frappe.generate_hash(length=8)}.pdf", self._pdf())
+		for file_doc in (invoice, plain_pdf):
+			# As before the field existed: attached, but not decided.
+			frappe.db.set_value(
+				"File",
+				file_doc.name,
+				{"attached_to_doctype": "Purchase Invoice", "attached_to_name": "PINV-X", "is_einvoice": 0},
+			)
+
+		set_is_einvoice_on_files.execute()
+
+		self.assertEqual(frappe.db.get_value("File", invoice.name, "is_einvoice"), 1)
+		self.assertEqual(frappe.db.get_value("File", plain_pdf.name, "is_einvoice"), 0)
+
+	def test_viewable_files_scopes_url_to_parent(self):
 		"""Shared file_url must not decorate another document's Attach field."""
 		first = self._make_private_xml_file()
 		first_doc = frappe.get_doc("File", first)
@@ -137,36 +133,30 @@ class TestEInvoiceViewer(IntegrationTestCase):
 			{"attached_to_doctype": "Purchase Invoice", "attached_to_name": "PINV-A"},
 			update_modified=False,
 		)
-		self._store_valid_protocol(first)
-
 		copy = first_doc.create_attachment_copy("Purchase Invoice", "PINV-B", "supplier_invoice_file")
-		# Only PINV-A has a protocol; PINV-B shares the URL but is still viewable.
-		scoped_b = files_with_protocol(
+
+		scoped_b = viewable_files(
 			[first_doc.file_url],
 			attached_to_doctype="Purchase Invoice",
 			attached_to_name="PINV-B",
 		)
-		self.assertNotIn(first, scoped_b)
-		self.assertIn(copy.name, scoped_b)
-		self.assertIsNone(scoped_b.get(copy.name))
+		self.assertEqual(scoped_b, [copy.name])
 
-		scoped_a = files_with_protocol(
+		scoped_a = viewable_files(
 			[first_doc.file_url],
 			attached_to_doctype="Purchase Invoice",
 			attached_to_name="PINV-A",
 		)
-		self.assertEqual(scoped_a.get(first), "Valid")
+		self.assertEqual(scoped_a, [first])
 
-	def test_files_with_protocol_hides_unreadable_files(self):
-		"""When File get_list returns nothing, no protocol status is leaked."""
+	def test_viewable_files_hides_unreadable_files(self):
 		file_name = self._make_private_xml_file()
-		self._store_valid_protocol(file_name)
 
 		with patch(
 			"eu_einvoice.european_e_invoice.viewer.frappe.get_list",
 			return_value=[],
 		):
-			self.assertEqual(files_with_protocol([file_name]), {})
+			self.assertEqual(viewable_files([file_name]), [])
 
 	def _make_user(self, *roles: str) -> str:
 		user = frappe.get_doc(
@@ -181,9 +171,8 @@ class TestEInvoiceViewer(IntegrationTestCase):
 		self.addCleanup(frappe.delete_doc, "User", user.name, force=True, ignore_permissions=True)
 		return user.name
 
-	def _make_import_with_protocol(self, company: str) -> tuple[str, str]:
-		"""File with a protocol, attached to a new **E Invoice Import** of this company."""
-		import_doc = frappe.get_doc({"doctype": "E Invoice Import", "company": company}).insert(
+	def test_user_who_reads_the_import_can_render_its_file(self):
+		import_doc = frappe.get_doc({"doctype": "E Invoice Import", "company": "_Test Company"}).insert(
 			ignore_permissions=True
 		)
 		self.addCleanup(lambda: frappe.delete_doc("E Invoice Import", import_doc.name, force=True))
@@ -193,42 +182,20 @@ class TestEInvoiceViewer(IntegrationTestCase):
 			file_name,
 			{"attached_to_doctype": "E Invoice Import", "attached_to_name": import_doc.name},
 		)
-		self._store_valid_protocol(file_name)
-		protocol_name = frappe.db.get_value("E Invoice Protocol", {"file": file_name})
-		return file_name, protocol_name
-
-	def test_user_without_protocol_read_gets_html_without_protocol(self):
-		"""Purchase User reads the import and its file, but not **E Invoice Protocol**."""
-		file_name, protocol_name = self._make_import_with_protocol("_Test Company")
 		purchase_user = self._make_user("Purchase User")
-		accounts_user = self._make_user("Purchase User", "Accounts User")
+		other_user = self._make_user("Sales User")
 
 		frappe.set_user(purchase_user)
-		rendered = render_from_file(file_name)
-		self.assertIn("<html", rendered["html"])
-		self.assertIsNone(rendered["protocol"])
-		self.assertEqual(files_with_protocol([file_name]), {file_name: None})
+		self.assertIn("<html", render_from_file(file_name)["html"])
+		self.assertEqual(viewable_files([file_name]), [file_name])
 
-		frappe.set_user(accounts_user)
-		self.assertEqual(render_from_file(file_name)["protocol"], protocol_name)
-		self.assertEqual(files_with_protocol([file_name]), {file_name: "Valid"})
+		frappe.set_user(other_user)
+		self.assertEqual(viewable_files([file_name]), [])
+		with self.assertRaises(frappe.PermissionError):
+			render_from_file(file_name)
 
-	def test_company_user_permission_hides_protocols_of_other_companies(self):
-		own_company, other_company = "_Test Company", "_Test Company 1"
-		own_file, own_protocol = self._make_import_with_protocol(own_company)
-		other_file, _other_protocol = self._make_import_with_protocol(other_company)
-
-		user = self._make_user("Accounts User")
-		frappe.get_doc(
-			{"doctype": "User Permission", "user": user, "allow": "Company", "for_value": own_company}
-		).insert(ignore_permissions=True)
-
-		frappe.set_user(user)
-		self.assertEqual(_protocol_for_file(own_file), own_protocol)
-		self.assertIsNone(_protocol_for_file(other_file))
-
-	def test_files_with_protocol_caps_identifier_list(self):
-		"""Huge identifier lists are truncated before File / Protocol lookups."""
+	def test_viewable_files_caps_identifier_list(self):
+		"""Huge identifier lists are truncated before File lookups."""
 		oversized = [f"FILE-{i}" for i in range(viewer_module._MAX_IDENTIFIERS + 50)]
 		seen_limits: list[int] = []
 
@@ -240,7 +207,7 @@ class TestEInvoiceViewer(IntegrationTestCase):
 			"eu_einvoice.european_e_invoice.viewer.frappe.get_list",
 			side_effect=capture_get_list,
 		):
-			self.assertEqual(files_with_protocol(oversized), {})
+			self.assertEqual(viewable_files(oversized), [])
 
 		self.assertTrue(seen_limits)
 		self.assertTrue(all(limit == viewer_module._MAX_IDENTIFIERS for limit in seen_limits))
@@ -267,11 +234,7 @@ class TestEInvoiceViewer(IntegrationTestCase):
 				"is_private": 1,
 			}
 		)
-		with patch(
-			"eu_einvoice.european_e_invoice.protocol.maybe_validate_protocol_on_attach",
-			return_value=None,
-		):
-			other.insert(ignore_permissions=True)
+		other.insert(ignore_permissions=True)
 
 		# Same case-insensitive URL as the authorized file; different bytes.
 		frappe.db.set_value(
@@ -302,11 +265,7 @@ class TestEInvoiceViewer(IntegrationTestCase):
 				"is_private": 1,
 			}
 		)
-		with patch(
-			"eu_einvoice.european_e_invoice.protocol.maybe_validate_protocol_on_attach",
-			return_value=None,
-		):
-			file_doc.insert(ignore_permissions=True)
+		file_doc.insert(ignore_permissions=True)
 
 		with self.assertRaises(frappe.ValidationError):
 			render_from_file(file_doc.name)
@@ -320,4 +279,3 @@ class TestEInvoiceViewer(IntegrationTestCase):
 
 		self.assertIn("<html", rendered["html"])
 		self.assertIn(invoice.name, rendered["html"])
-		self.assertNotIn("protocol", rendered)

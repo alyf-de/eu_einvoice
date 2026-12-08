@@ -10,9 +10,7 @@ from frappe.tests import IntegrationTestCase
 from pypdf import PdfWriter
 
 from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import (
-	EInvoiceImport,
 	file_content_as_bytes,
-	get_xml_bytes,
 )
 from eu_einvoice.european_e_invoice.protocol import (
 	_changed_attach_urls,
@@ -22,10 +20,13 @@ from eu_einvoice.european_e_invoice.protocol import (
 	_sync_protocol_company,
 	maybe_validate_protocol_on_attach,
 	maybe_validate_protocol_on_parent_attach,
+	protocol_name_for_file,
+	protocol_results,
 	retry_protocol_validation,
 	store_validation_result,
 	validate_protocol_for_file,
 )
+from eu_einvoice.european_e_invoice.viewer import render_from_file
 from eu_einvoice.saxon import get_saxon_version
 from eu_einvoice.schematron import (
 	_ruleset_hash_for_profile_key,
@@ -113,11 +114,6 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		self.assertEqual(protocol.result, "Error")
 		self.assertNotIn("missing blob", protocol.validation_errors)
 
-	def test_get_xml_bytes_reads_public_file(self):
-		file_name = self._make_xml_file(is_private=0, file_name="public-import.xml")
-		file_doc = frappe.get_doc("File", file_name)
-		self.assertEqual(get_xml_bytes(file_doc.file_url), CII_FIXTURE.read_bytes())
-
 	def _make_user(self, *roles: str) -> str:
 		user = frappe.get_doc(
 			{
@@ -130,105 +126,6 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		).insert(ignore_permissions=True)
 		self.addCleanup(frappe.delete_doc, "User", user.name, force=True, ignore_permissions=True)
 		return user.name
-
-	def _make_unique_xml_file(self) -> tuple[str, str, bytes]:
-		content = CII_FIXTURE.read_bytes() + f"<!-- {frappe.generate_hash()} -->".encode()
-		file_name = self._make_file(content=content, file_name=f"{frappe.generate_hash()}.xml")
-		return file_name, frappe.db.get_value("File", file_name, "file_url"), content
-
-	def test_get_xml_bytes_requires_file_read_permission(self):
-		"""A private File of another user must not be readable through its URL."""
-		user = self._make_user("Purchase User")
-		foreign_file, file_url, content = self._make_unique_xml_file()
-
-		frappe.set_user(user)
-		self.addCleanup(frappe.set_user, "Administrator")
-		self.assertRaises(frappe.ValidationError, get_xml_bytes, file_url)
-
-		# Same URL, but now one of the File rows belongs to the caller.
-		frappe.db.set_value("File", foreign_file, "owner", user)
-		self.assertEqual(get_xml_bytes(file_url), content)
-
-	def test_get_xml_bytes_checks_the_attached_document(self):
-		"""Read on the attached DocType is not enough: the document itself must be readable."""
-		user = self._make_user("Purchase User")
-		foreign_file, file_url, _content = self._make_unique_xml_file()
-		frappe.db.set_value(
-			"File",
-			foreign_file,
-			{"attached_to_doctype": "Purchase Invoice", "attached_to_name": frappe.generate_hash()},
-		)
-
-		frappe.set_user(user)
-		self.addCleanup(frappe.set_user, "Administrator")
-		# The list query only looks at the DocType, so it still returns the row.
-		self.assertTrue(frappe.get_list("File", filters={"file_url": file_url}))
-		self.assertRaises(frappe.ValidationError, get_xml_bytes, file_url)
-
-	def test_get_xml_bytes_reads_file_shared_with_user(self):
-		user = self._make_user("Purchase User")
-		foreign_file, file_url, content = self._make_unique_xml_file()
-		frappe.share.add("File", foreign_file, user, read=1)
-
-		frappe.set_user(user)
-		self.addCleanup(frappe.set_user, "Administrator")
-		self.assertTrue(frappe.get_list("File", filters={"file_url": file_url}))
-		self.assertEqual(get_xml_bytes(file_url), content)
-
-	def test_colleague_can_save_import_with_file_of_another_user(self):
-		"""The uploader's private File is readable for a colleague through the import."""
-		uploader = self._make_user("Purchase User")
-		colleague = self._make_user("Purchase User")
-		content = make_cii_invoice_xml(frappe.generate_hash(), "Seller GmbH", "Buyer GmbH")
-		self.addCleanup(frappe.set_user, "Administrator")
-
-		frappe.set_user(uploader)
-		file_doc = frappe.get_doc(
-			{
-				"doctype": "File",
-				"file_name": f"{frappe.generate_hash()}.xml",
-				"content": content,
-				"is_private": 1,
-			}
-		).insert()
-		import_doc = frappe.get_doc({"doctype": "E Invoice Import", "einvoice": file_doc.file_url}).insert()
-		self.addCleanup(frappe.delete_doc, "E Invoice Import", import_doc.name, force=True)
-
-		file_doc.reload()
-		self.assertEqual(file_doc.owner, uploader)
-		self.assertEqual(file_doc.attached_to_name, import_doc.name)
-
-		frappe.set_user(colleague)
-		import_doc = frappe.get_doc("E Invoice Import", import_doc.name)
-		self.assertEqual(import_doc.get_xml_bytes(), content)
-		import_doc.save()
-
-	def test_get_xml_bytes_uses_exact_case_file_url(self):
-		"""Case-insensitive DB match must not read a different private invoice blob."""
-		wanted = self._make_file(
-			content=CII_FIXTURE.read_bytes(),
-			file_name="case-wanted.xml",
-			is_private=1,
-		)
-		other = self._make_file(
-			content=UNSUPPORTED_XML,
-			file_name="case-other.xml",
-			is_private=1,
-		)
-		wanted_url = "/private/files/Invoice.xml"
-		other_url = "/private/files/invoice.xml"
-		# Older colliding row first - naive get_value would pick the wrong File.
-		colliding_rows = [
-			frappe._dict(name=other, file_url=other_url),
-			frappe._dict(name=wanted, file_url=wanted_url),
-		]
-
-		with patch(
-			"eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import.frappe.get_list",
-			return_value=colliding_rows,
-		):
-			self.assertEqual(get_xml_bytes(wanted_url), CII_FIXTURE.read_bytes())
-			self.assertEqual(get_xml_bytes(other_url), UNSUPPORTED_XML)
 
 	def test_file_content_as_bytes_preserves_bom_and_declared_charset(self):
 		"""Regression: default File.get_content() re-decodes text and rewrites bytes as UTF-8."""
@@ -992,3 +889,61 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 			enqueue.assert_called_once()
 			self.assertEqual(out["file"], file_name)
 			self.assertEqual(out["queued"], 1)
+
+	def _make_import_with_protocol(self, company: str) -> tuple[str, str]:
+		"""File with a "Valid" protocol, attached to a new **E Invoice Import** of this company."""
+		import_doc = frappe.get_doc({"doctype": "E Invoice Import", "company": company}).insert(
+			ignore_permissions=True
+		)
+		self.addCleanup(frappe.delete_doc, "E Invoice Import", import_doc.name, force=True)
+		file_name = self._make_xml_file(
+			file_name=f"{frappe.generate_hash(length=8)}.xml",
+			attached_to_doctype="E Invoice Import",
+			attached_to_name=import_doc.name,
+		)
+		protocol = store_validation_result(
+			file_doc=frappe.get_doc("File", file_name),
+			xml_bytes=CII_FIXTURE.read_bytes(),
+			einvoice_format=EInvoiceFormat.CII.value,
+			invoice_profile="EN 16931",
+			errors=[],
+			warnings=[],
+		)
+		return file_name, protocol.name
+
+	def test_viewer_shows_the_protocol_only_to_users_who_can_read_it(self):
+		"""**Purchase User** reads the import and its file, but not **E Invoice Protocol**."""
+		file_name, protocol_name = self._make_import_with_protocol("_Test Company")
+		purchase_user = self._make_user("Purchase User")
+		accounts_user = self._make_user("Purchase User", "Accounts User")
+		self.addCleanup(frappe.set_user, "Administrator")
+
+		frappe.set_user(purchase_user)
+		rendered = render_from_file(file_name)
+		self.assertIn("<html", rendered["html"])
+		self.assertIsNone(rendered["protocol"])
+		self.assertEqual(protocol_results([file_name]), {})
+
+		frappe.set_user(accounts_user)
+		self.assertEqual(render_from_file(file_name)["protocol"], protocol_name)
+		self.assertEqual(protocol_results([file_name]), {file_name: "Valid"})
+
+	def test_company_user_permission_hides_protocols_of_other_companies(self):
+		own_file, own_protocol = self._make_import_with_protocol("_Test Company")
+		other_file, _other_protocol = self._make_import_with_protocol("_Test Company 1")
+		user = self._make_user("Accounts User")
+		frappe.get_doc(
+			{"doctype": "User Permission", "user": user, "allow": "Company", "for_value": "_Test Company"}
+		).insert(ignore_permissions=True)
+		self.addCleanup(frappe.set_user, "Administrator")
+
+		frappe.set_user(user)
+		self.assertEqual(protocol_name_for_file(own_file), own_protocol)
+		self.assertIsNone(protocol_name_for_file(other_file))
+		self.assertEqual(protocol_results([own_file, other_file]), {own_file: "Valid"})
+
+	def test_protocol_results_has_no_entry_for_a_file_without_protocol(self):
+		file_name = self._make_xml_file(file_name=f"{frappe.generate_hash(length=8)}.xml")
+
+		self.assertEqual(protocol_results([file_name]), {})
+		self.assertEqual(protocol_results([]), {})

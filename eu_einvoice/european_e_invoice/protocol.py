@@ -8,7 +8,7 @@ from pathlib import Path
 import frappe
 from facturx import get_xml_from_pdf
 from frappe import _
-from frappe.utils import now_datetime
+from frappe.utils import now_datetime, parse_json
 from lxml.etree import fromstring
 
 from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import (
@@ -34,6 +34,9 @@ XML_MIME_PREFIXES = ("application/xml", "text/xml")
 PDF_MIME_PREFIXES = ("application/pdf",)
 
 VALIDATOR_NAME = "Schematron (SaxonC)"
+
+# Bound IN-filter size for Protocol lookups (DoS via huge lists).
+_MAX_FILE_NAMES = 200
 
 
 def delete_protocol_for_file(doc, method=None):
@@ -251,6 +254,38 @@ def retry_protocol_validation(protocol_name: str) -> dict:
 		file_doc.name,
 	)
 	return {"queued": 1, "file": file_doc.name}
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+@frappe.read_only()
+def protocol_results(file_names: str | list) -> dict[str, str]:
+	"""Return ``{file_name: result}`` for the protocols that the user may read."""
+	file_names = parse_json(file_names)[:_MAX_FILE_NAMES]
+	if not file_names:
+		return {}
+	protocols = _readable_protocols(
+		filters={"file": ("in", file_names)},
+		fields=["file", "result"],
+		limit=len(file_names),
+	)
+	return {protocol.file: protocol.result for protocol in protocols}
+
+
+def protocol_name_for_file(file_name: str) -> str | None:
+	"""Return the name of the protocol of this **File**, if the user may read it."""
+	names = _readable_protocols(filters={"file": file_name}, pluck="name", limit=1)
+	return names[0] if names else None
+
+
+def _readable_protocols(**kwargs) -> list:
+	"""``frappe.get_list`` on **E Invoice Protocol**, or ``[]`` without read permission.
+
+	A user who reads a **File** but not its protocol (e.g. **Purchase User**) must
+	still get the viewer, only without the protocol.
+	"""
+	if not frappe.has_permission("E Invoice Protocol", "read"):
+		return []
+	return frappe.get_list("E Invoice Protocol", **kwargs)
 
 
 def _validate_protocol_for_file(file_name: str):
