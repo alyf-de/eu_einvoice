@@ -221,7 +221,10 @@ def _copy_result_to_import(file_doc):
 	if not protocol:
 		return
 
-	import_doc = frappe.get_doc("E Invoice Import", file_doc.attached_to_name)
+	# Lock the import: a save that replaces the file must not get the result of the old file.
+	import_doc = frappe.get_doc("E Invoice Import", file_doc.attached_to_name, for_update=True)
+	if import_doc.einvoice != file_doc.file_url:
+		return
 	import_doc.db_set(
 		{
 			"e_invoice_is_correct": int(protocol.result == "Valid"),

@@ -15,6 +15,7 @@ from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import im
 from eu_einvoice.european_e_invoice.protocol import (
 	_changed_attach_urls,
 	_company_from_reference,
+	_copy_result_to_import,
 	_protocol_matches_file_content,
 	_read_xml_bytes_quiet,
 	_sync_protocol_company,
@@ -681,6 +682,38 @@ class TestEInvoiceProtocol(IntegrationTestCase):
 		self.assertEqual(import_doc.e_invoice_is_correct, 0)
 		self.assertEqual(import_doc.validation_errors, protocol.validation_errors)
 		self.assertEqual(import_doc.validation_warnings or "", protocol.validation_warnings or "")
+
+	def test_result_is_not_copied_to_an_import_whose_file_was_replaced(self):
+		"""The file can be replaced between the check of the URL and the write of the result."""
+		import_doc = frappe.get_doc({"doctype": "E Invoice Import", "company": "_Test Company"}).insert()
+		self.addCleanup(frappe.delete_doc, "E Invoice Import", import_doc.name, force=True)
+		file_name = self._make_xml_file(
+			file_name=f"{frappe.generate_hash(length=8)}.xml",
+			attached_to_doctype="E Invoice Import",
+			attached_to_name=import_doc.name,
+		)
+		file_doc = frappe.get_doc("File", file_name)
+		store_validation_result(
+			file_doc=file_doc,
+			xml_bytes=CII_FIXTURE.read_bytes(),
+			einvoice_format=EInvoiceFormat.CII.value,
+			invoice_profile="EN 16931",
+			errors=[],
+			warnings=[],
+		)
+
+		# The unlocked read still sees the old file; the import has another file by now.
+		get_value = frappe.db.get_value
+
+		def stale_einvoice_url(doctype, *args, **kwargs):
+			if doctype == "E Invoice Import":
+				return file_doc.file_url
+			return get_value(doctype, *args, **kwargs)
+
+		with patch("eu_einvoice.european_e_invoice.protocol.frappe.db.get_value", stale_einvoice_url):
+			_copy_result_to_import(file_doc)
+
+		self.assertFalse(frappe.db.get_value("E Invoice Import", import_doc.name, "e_invoice_is_correct"))
 
 	def test_sync_protocol_company_when_parent_company_changes(self):
 		companies = frappe.get_all("Company", pluck="name", limit=2)
