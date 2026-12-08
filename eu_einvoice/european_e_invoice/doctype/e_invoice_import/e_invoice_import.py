@@ -592,17 +592,14 @@ def xml_bytes_from_file_doc(file_doc) -> bytes:
 
 
 def file_content_as_bytes(file_doc) -> bytes:
-	"""Return raw **File** bytes without guessing a text encoding.
+	"""Return the raw bytes of a **File**.
 
-	``File.get_content()`` defaults to decoding via ``FILE_ENCODING_OPTIONS``
-	(e.g. Windows-1250 / utf-8-sig). Re-encoding that ``str`` as UTF-8 can garble
-	XML declared as another charset and drops a UTF-8 BOM, so ``file_hash`` would
-	not match the stored payload. Empty ``encodings`` keeps on-disk bytes unchanged
-	(same approach as ERPNext EDI / code list imports).
+	``File.get_content()`` of this framework version returns ``str`` for content
+	that is valid UTF-8, and ``bytes`` for all other content. The strict UTF-8
+	round trip gives the bytes on disk again, with a BOM if there is one.
 	"""
-	content = file_doc.get_content(encodings=())
+	content = file_doc.get_content()
 	if isinstance(content, str):
-		# In-memory ``content`` on a new File can still be str.
 		return content.encode("utf-8")
 	return content
 
