@@ -387,10 +387,14 @@ class TestSelfBilledPurchaseInvoice(IntegrationTestCase):
 			"GU-1500087",
 		)
 
-	def test_self_billed_invoice_needs_a_profile(self):
+	def test_self_billed_invoice_without_profile_gets_no_einvoice(self):
 		invoice = self.make_invoice(self.domestic, None)
 		invoice.is_self_billed = 1
-		self.assertRaisesRegex(frappe.ValidationError, "self-billed", invoice.save)
+		invoice.save()
+		self.assertTrue(invoice.is_self_billed)
+		self.assertFalse(invoice.einvoice_profile)
+		self.assertFalse(invoice.einvoice_is_correct)
+		self.assertFalse(invoice.validation_errors)
 
 	def test_unknown_profile_is_a_validation_error(self):
 		invoice = self.make_invoice(self.domestic, EInvoiceProfile.EN16931, taxes=[vat_row(19)])

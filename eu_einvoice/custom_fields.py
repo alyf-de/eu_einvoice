@@ -179,7 +179,7 @@ def get_einvoice_tab_fields(
 	"""Return the e-invoice tab of a doctype that has a registered e-invoice generator.
 
 	`fetch_profile_from` fills an empty profile from the party on every save.
-	`depends_on` shows the tab and requires a profile only if that field is set.
+	`depends_on` shows the tab only if that field is set.
 	"""
 	profile = {
 		"fieldname": "einvoice_profile",
@@ -200,7 +200,6 @@ def get_einvoice_tab_fields(
 	}
 	if depends_on:
 		tab["depends_on"] = depends_on
-		profile["mandatory_depends_on"] = depends_on
 
 	return [
 		tab,

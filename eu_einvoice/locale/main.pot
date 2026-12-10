@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: European e-Invoice VERSION\n"
 "Report-Msgid-Bugs-To: hallo@alyf.de\n"
-"POT-Creation-Date: 2026-12-10 19:05+0053\n"
-"PO-Revision-Date: 2026-12-10 19:05+0053\n"
+"POT-Creation-Date: 2026-12-10 19:51+0053\n"
+"PO-Revision-Date: 2026-12-10 19:51+0053\n"
 "Last-Translator: hallo@alyf.de\n"
 "Language-Team: hallo@alyf.de\n"
 "MIME-Version: 1.0\n"
@@ -270,7 +270,7 @@ msgstr ""
 
 #. Label of the e_invoice_is_correct (Check) field in DocType 'E Invoice
 #. Import'
-#: eu_einvoice/custom_fields.py:217
+#: eu_einvoice/custom_fields.py:216
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:342
 msgid "E Invoice Is Correct"
 msgstr ""
@@ -734,13 +734,13 @@ msgid "Validation Details"
 msgstr ""
 
 #. Label of the validation_errors (Text) field in DocType 'E Invoice Import'
-#: eu_einvoice/custom_fields.py:227
+#: eu_einvoice/custom_fields.py:226
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:325
 msgid "Validation Errors"
 msgstr ""
 
 #. Label of the validation_warnings (Text) field in DocType 'E Invoice Import'
-#: eu_einvoice/custom_fields.py:237
+#: eu_einvoice/custom_fields.py:236
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:465
 msgid "Validation Warnings"
 msgstr ""
@@ -782,11 +782,6 @@ msgstr ""
 #: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:154
 #, python-brace-format
 msgid "row #{0} ({1})"
-msgstr ""
-
-#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:217
-#, python-brace-format
-msgid "{0} is mandatory for a self-billed invoice."
 msgstr ""
 
 #: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:222

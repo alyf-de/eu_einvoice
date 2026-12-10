@@ -205,20 +205,20 @@ class PurchaseInvoiceGenerator(EInvoiceGenerator):
 
 
 def validate(doc: PurchaseInvoice, event: str):
-	"""Validate a self-billed Purchase Invoice. Others are left alone."""
+	"""Validate the e-invoice of a self-billed Purchase Invoice. Others are left alone."""
 	if not doc.is_self_billed:
 		doc.einvoice_profile = None
-		# Clears the status left by an earlier profile
+
+	if not doc.einvoice_profile:
+		# A self-billed invoice without a profile gets no e-invoice.
+		# This clears the status left by an earlier profile.
 		validate_doc(doc, event)
 		return
-
-	profile_label = _(doc.meta.get_label("einvoice_profile"))
-	if not doc.einvoice_profile:
-		frappe.throw(_("{0} is mandatory for a self-billed invoice.").format(profile_label))
 
 	# This runs before Frappe validates the options of Select fields
 	valid_profiles = [profile.value for profile in EInvoiceProfile]
 	if doc.einvoice_profile not in valid_profiles:
+		profile_label = _(doc.meta.get_label("einvoice_profile"))
 		frappe.throw(_("{0} must be one of {1}.").format(profile_label, ", ".join(valid_profiles)))
 
 	warnings = []
