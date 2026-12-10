@@ -28,12 +28,16 @@ frappe.ui.form.on("Purchase Invoice", {
 			return frm.set_value("is_self_billed", 0);
 		}
 
-		return frappe.db
-			.get_value("Supplier", frm.doc.supplier, "self_billing_einvoice_profile")
-			.then((r) => {
-				const profile = r.message.self_billing_einvoice_profile || "";
-				return frm.set_value({ is_self_billed: profile ? 1 : 0, einvoice_profile: profile });
-			});
+		const supplier = frm.doc.supplier;
+		return frappe.db.get_value("Supplier", supplier, "self_billing_einvoice_profile").then((r) => {
+			if (frm.doc.supplier !== supplier) {
+				// The user selected another supplier while this request was pending
+				return;
+			}
+
+			const profile = r.message.self_billing_einvoice_profile || "";
+			return frm.set_value({ is_self_billed: profile ? 1 : 0, einvoice_profile: profile });
+		});
 	},
 	is_self_billed: function (frm) {
 		if (!frm.doc.is_self_billed) {
