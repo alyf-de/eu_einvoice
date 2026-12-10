@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 import frappe
 from erpnext.accounts.doctype.bank_account.bank_account import get_party_bank_account
 from frappe import _
-from frappe.utils.data import flt, getdate
+from frappe.utils.data import cint, flt, getdate
 
 from eu_einvoice.european_e_invoice.einvoice import (
 	EInvoiceGenerator,
@@ -206,7 +206,8 @@ class PurchaseInvoiceGenerator(EInvoiceGenerator):
 
 def validate(doc: PurchaseInvoice, event: str):
 	"""Validate the e-invoice of a self-billed Purchase Invoice. Others are left alone."""
-	if not doc.is_self_billed:
+	# An API client can send the checkbox as a string, which Frappe casts only on write
+	if not cint(doc.is_self_billed):
 		doc.einvoice_profile = None
 
 	if not doc.einvoice_profile:

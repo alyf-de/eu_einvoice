@@ -401,6 +401,12 @@ class TestSelfBilledPurchaseInvoice(IntegrationTestCase):
 		invoice.einvoice_profile = "XRechnung"
 		self.assertRaisesRegex(frappe.ValidationError, "must be one of", invoice.save)
 
+	def test_unticked_checkbox_as_string_removes_the_profile(self):
+		invoice = self.make_invoice(self.domestic, EInvoiceProfile.EN16931, taxes=[vat_row(19)])
+		invoice.is_self_billed = "0"
+		invoice.save()
+		self.assertFalse(invoice.einvoice_profile)
+
 	def test_linking_a_supplier_einvoice_ends_self_billing(self):
 		invoice = self.make_invoice(self.domestic, EInvoiceProfile.EN16931, taxes=[vat_row(19)])
 		einvoice = frappe.get_doc(
