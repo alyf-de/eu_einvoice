@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: European e-Invoice VERSION\n"
 "Report-Msgid-Bugs-To: hallo@alyf.de\n"
-"POT-Creation-Date: 2026-12-10 18:42+0053\n"
-"PO-Revision-Date: 2026-12-10 18:42+0053\n"
+"POT-Creation-Date: 2026-12-10 19:05+0053\n"
+"PO-Revision-Date: 2026-12-10 19:05+0053\n"
 "Last-Translator: hallo@alyf.de\n"
 "Language-Team: hallo@alyf.de\n"
 "MIME-Version: 1.0\n"
@@ -630,12 +630,12 @@ msgstr ""
 msgid "Supplier Invoice File"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:258
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:262
 #, python-brace-format
 msgid "Supplier {0} has no default bank account with an IBAN, so the e-invoice has no payee account."
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:233
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:237
 #, python-brace-format
 msgid "Supplier {0} is an internal supplier. Inter-company invoices are usually not self-billed."
 msgstr ""
@@ -666,7 +666,7 @@ msgstr ""
 msgid "This e-invoice is too large to be visualized."
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:226
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:230
 #, python-brace-format
 msgid "This invoice is linked to the supplier's e-invoice {0}. A self-billed invoice would bill the same supply twice."
 msgstr ""
@@ -759,7 +759,7 @@ msgstr ""
 msgid "Warning Message"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:243
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:247
 #, python-brace-format
 msgid "With VAT category {0}, the e-invoice states no VAT, so the taxes and charges must add up to zero."
 msgstr ""
@@ -789,6 +789,11 @@ msgstr ""
 msgid "{0} is mandatory for a self-billed invoice."
 msgstr ""
 
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:222
+#, python-brace-format
+msgid "{0} must be one of {1}."
+msgstr ""
+
 #: eu_einvoice/european_e_invoice/einvoice.py:725
 #, python-brace-format
 msgid "{0} row #{1}: Discount Date should be after Posting Date"
@@ -799,7 +804,7 @@ msgstr ""
 msgid "{0} row #{1}: The charge type 'Actual' is only supported in the eInvoice profiles 'EXTENDED' and 'XRECHNUNG'."
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:250
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:254
 #, python-brace-format
 msgid "{0} row #{1}: The e-invoice will not be valid with deducted taxes."
 msgstr ""

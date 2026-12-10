@@ -392,6 +392,11 @@ class TestSelfBilledPurchaseInvoice(IntegrationTestCase):
 		invoice.is_self_billed = 1
 		self.assertRaisesRegex(frappe.ValidationError, "self-billed", invoice.save)
 
+	def test_unknown_profile_is_a_validation_error(self):
+		invoice = self.make_invoice(self.domestic, EInvoiceProfile.EN16931, taxes=[vat_row(19)])
+		invoice.einvoice_profile = "XRechnung"
+		self.assertRaisesRegex(frappe.ValidationError, "must be one of", invoice.save)
+
 	def test_linking_a_supplier_einvoice_ends_self_billing(self):
 		invoice = self.make_invoice(self.domestic, EInvoiceProfile.EN16931, taxes=[vat_row(19)])
 		einvoice = frappe.get_doc(

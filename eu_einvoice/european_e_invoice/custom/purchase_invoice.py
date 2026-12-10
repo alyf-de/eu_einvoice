@@ -212,10 +212,14 @@ def validate(doc: PurchaseInvoice, event: str):
 		validate_doc(doc, event)
 		return
 
+	profile_label = _(doc.meta.get_label("einvoice_profile"))
 	if not doc.einvoice_profile:
-		frappe.throw(
-			_("{0} is mandatory for a self-billed invoice.").format(_(doc.meta.get_label("einvoice_profile")))
-		)
+		frappe.throw(_("{0} is mandatory for a self-billed invoice.").format(profile_label))
+
+	# This runs before Frappe validates the options of Select fields
+	valid_profiles = [profile.value for profile in EInvoiceProfile]
+	if doc.einvoice_profile not in valid_profiles:
+		frappe.throw(_("{0} must be one of {1}.").format(profile_label, ", ".join(valid_profiles)))
 
 	warnings = []
 	generator = PurchaseInvoiceGenerator(doc, EInvoiceProfile(doc.einvoice_profile))
