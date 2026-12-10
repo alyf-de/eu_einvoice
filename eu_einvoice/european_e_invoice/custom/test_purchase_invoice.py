@@ -414,10 +414,12 @@ class TestSelfBilledPurchaseInvoice(IntegrationTestCase):
 		).insert()
 
 		link_to_purchase_invoice(einvoice.name, invoice.name)
+		# No save here: it would clear the profile of an unticked invoice by itself
 		invoice.reload()
-		invoice.save()
 		self.assertFalse(invoice.is_self_billed)
 		self.assertFalse(invoice.einvoice_profile)
+		self.assertFalse(invoice.einvoice_is_correct)
+		self.assertFalse(invoice.validation_errors)
 
 	def test_server_never_sets_the_profile(self):
 		"""The supplier's profile is only a default in the form. A profile alone is not enough."""
