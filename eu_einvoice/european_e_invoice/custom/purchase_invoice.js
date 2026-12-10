@@ -41,7 +41,8 @@ frappe.ui.form.on("Purchase Invoice", {
 	},
 	is_self_billed: function (frm) {
 		if (!frm.doc.is_self_billed) {
-			return frm.set_value("einvoice_profile", "");
+			// An empty profile is undefined after save and reload
+			return frm.set_value("einvoice_profile", undefined);
 		}
 	},
 	add_einvoice_button: function (frm) {
