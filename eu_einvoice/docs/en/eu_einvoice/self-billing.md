@@ -24,7 +24,7 @@ The app creates the e-invoice for such a "Gutschrift" from a **Purchase Invoice*
     - Enter the supplier's VAT ID or tax number (_Steuernummer_) in _Tax ID_. It is mandatory on every Gutschrift.
     - Add a **Contact** with name, phone and email, and tick _Is Primary Contact_, so that ERPNext fills it into new invoices. "XRECHNUNG" requires a seller contact.
     - Add a **Bank Account** for the supplier (_Party Type_ "Supplier") with the IBAN and tick _Is Default_. This is the account you pay to. Do not use the supplier's _Default Company Bank Account_: that is your own account.
-3. **Code lists** (see [Setup](/app/docs/eu_einvoice/setup)):
+3. **Code lists** (see [Setup](/app/docs/en/eu_einvoice/setup)):
     - Map the payment means (for example "58" SEPA Credit Transfer) to your **Mode of Payment** or **Payment Terms Template**.
     - For small businesses (German § 19 UStG), map the VAT category "E" and a matching VAT exemption reason code to a **Tax Category**. Without a mapping, the default exemption reason "vatex-eu-ae" (reverse charge) is used.
     - For reverse charge ("AE") or intra-community supplies ("K"), map the category to the **Tax Category** or the **Purchase Taxes and Charges Template**.
