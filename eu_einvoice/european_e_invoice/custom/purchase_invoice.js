@@ -35,7 +35,8 @@ frappe.ui.form.on("Purchase Invoice", {
 				return;
 			}
 
-			const profile = r.message.self_billing_einvoice_profile || "";
+			// An empty profile is undefined after save and reload
+			const profile = r.message.self_billing_einvoice_profile || undefined;
 			return frm.set_value({ is_self_billed: profile ? 1 : 0, einvoice_profile: profile });
 		});
 	},
