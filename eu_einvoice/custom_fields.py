@@ -13,6 +13,16 @@ PROFILE_OPTIONS = "\n".join(
 
 def get_custom_fields():
 	return {
+		"File": [
+			{
+				"fieldname": "is_einvoice",
+				"label": _("Is E-Invoice"),
+				"insert_after": "file_type",
+				"fieldtype": "Check",
+				"read_only": 1,
+				"description": _("Set once when the file is uploaded."),
+			},
+		],
 		"Purchase Invoice": [
 			{
 				"fieldname": "e_invoice_import",
@@ -149,6 +159,16 @@ def get_custom_fields():
 				"fetch_if_empty": 1,
 			},
 			*get_einvoice_tab_fields(fetch_profile_from="customer.einvoice_profile"),
+			{
+				"fieldname": "einvoice_attachments",
+				"label": _("Embedded Documents"),
+				"insert_after": "einvoice_profile",
+				"fieldtype": "Table",
+				"options": "E Invoice Attachment Row",
+				"depends_on": "einvoice_profile",
+				"no_copy": 1,
+				"description": _("Additional supporting documents to embed in the e-invoice file."),
+			},
 		],
 	}
 
@@ -192,14 +212,6 @@ def get_einvoice_tab_fields(
 			"collapsible": 0,
 		},
 		profile,
-		{
-			"fieldname": "einvoice_embedded_document",
-			"label": _("Embedded Document"),
-			"insert_after": "einvoice_profile",
-			"fieldtype": "Attach",
-			"depends_on": "einvoice_profile",
-			"description": _("Additional supporting document to be embedded in the e-invoice file."),
-		},
 		{
 			"fieldname": "einvoice_is_correct",
 			"label": _("E Invoice Is Correct"),

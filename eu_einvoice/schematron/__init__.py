@@ -1,9 +1,11 @@
 from pathlib import Path
 
 from lxml import objectify
-from saxonche import PySaxonProcessor
 
+from eu_einvoice.saxon import transform_to_string
 from eu_einvoice.utils import EInvoiceProfile
+
+SCHEMATRON_DIR = Path(__file__).parent
 
 PROFILE_TO_XSL = {
 	EInvoiceProfile.BASIC: "FACTUR-X_BASIC.xsl",
@@ -18,7 +20,7 @@ def get_validation_errors(xml_string: str, profile: EInvoiceProfile):
 
 
 def get_errors_from_stylesheet(xml_string: str, stylesheet: str):
-	stylesheet_path = Path(__file__).parent / stylesheet
+	stylesheet_path = SCHEMATRON_DIR / stylesheet
 	report = get_validation_report(xml_string, str(stylesheet_path))
 	return extract_failed_asserts(report)
 
@@ -41,10 +43,5 @@ def extract_failed_asserts(xml: bytes) -> tuple[list[str], list[str]]:
 
 
 def get_validation_report(xml_string: str, stylesheet_file: str) -> bytes:
-	with PySaxonProcessor(license=False) as proc:
-		xslt30_processor = proc.new_xslt30_processor()
-		input_node = proc.parse_xml(xml_text=xml_string)
-		executable = xslt30_processor.compile_stylesheet(stylesheet_file=stylesheet_file)
-		report = executable.transform_to_string(xdm_node=input_node)
-
-	return report.encode("utf-8")
+	# DOCTYPE / DTD rejected by shared Saxon DISALLOW_DOCTYPE (see eu_einvoice.saxon).
+	return transform_to_string(xml_string, stylesheet_file).encode("utf-8")
