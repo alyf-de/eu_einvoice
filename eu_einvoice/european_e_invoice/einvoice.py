@@ -229,7 +229,7 @@ class EInvoiceGenerator:
 
 	def _embed_attachment(self):
 		"""Add the embedded document to the einvoice."""
-		if not self.invoice.einvoice_embedded_document:
+		if not self.invoice.get("einvoice_embedded_document"):
 			return
 
 		file = find_file_by_url(self.invoice.einvoice_embedded_document)

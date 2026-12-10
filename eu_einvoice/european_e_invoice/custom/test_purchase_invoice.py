@@ -5,7 +5,7 @@ import frappe
 from erpnext.accounts.doctype.purchase_invoice.test_purchase_invoice import make_purchase_invoice
 from erpnext.controllers.sales_and_purchase_return import make_return_doc
 from erpnext.stock.doctype.item.test_item import make_item
-from frappe.tests import IntegrationTestCase
+from frappe.tests.utils import FrappeTestCase
 
 from eu_einvoice.european_e_invoice.custom.purchase_invoice import validate
 from eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import import (
@@ -30,7 +30,7 @@ LINE_TAX = ".//ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax"
 IBAN = "DE02120300000000202051"
 
 
-class TestSelfBilledPurchaseInvoice(IntegrationTestCase):
+class TestSelfBilledPurchaseInvoice(FrappeTestCase):
 	"""Generate self-billed e-invoices from real Purchase Invoices and validate them with schematron."""
 
 	@classmethod

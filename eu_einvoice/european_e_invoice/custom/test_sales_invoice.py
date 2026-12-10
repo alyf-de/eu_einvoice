@@ -345,10 +345,7 @@ class TestNotSubjectToVatInvoice(FrappeTestCase):
 		self.assertEqual(buyer_fc_ids[0].text, "98/765/43210")
 
 
-<<<<<<< HEAD
-class TestApplicableTradeTaxes(FrappeTestCase):
-=======
-class TestReferencedInvoice(IntegrationTestCase):
+class TestReferencedInvoice(FrappeTestCase):
 	def make_original(self):
 		original = create_sales_invoice(do_not_submit=True)
 		original.po_no = "RE-2025-0001"
@@ -400,8 +397,7 @@ class TestReferencedInvoice(IntegrationTestCase):
 		self.assertIsNone(root.find(".//ram:InvoiceReferencedDocument", NAMESPACES))
 
 
-class TestApplicableTradeTaxes(IntegrationTestCase):
->>>>>>> d71933d (feat: e-invoices for self-billed Purchase Invoices (#334))
+class TestApplicableTradeTaxes(FrappeTestCase):
 	def test_multi_tax_invoice_groups_and_basis_amounts(self):
 		"""Unused tax rows are dropped, the basis comes from net_amount before any fallback."""
 		invoice = frappe._dict(

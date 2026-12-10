@@ -137,14 +137,14 @@ def get_custom_fields():
 				"depends_on": "electronic_address_scheme",
 			},
 			{
-<<<<<<< HEAD
 				"description": _("Customer numbers assigned by the supplier"),
 				"fieldname": "customer_numbers",
 				"fieldtype": "Table",
 				"label": "Customer Numbers",
 				"options": "Customer Number At Supplier",
 				"insert_after": "electronic_address",
-=======
+			},
+			{
 				"fieldname": "self_billing_einvoice_profile",
 				"label": _("Self-billing E Invoice Profile"),
 				"insert_after": "electronic_address",
@@ -153,7 +153,6 @@ def get_custom_fields():
 				"description": _(
 					"Set this if we issue the invoices for this supplier (self-billing). Selecting this supplier in a Purchase Invoice marks it as self-billed with this profile."
 				),
->>>>>>> d71933d (feat: e-invoices for self-billed Purchase Invoices (#334))
 			},
 		],
 		"Sales Order": [

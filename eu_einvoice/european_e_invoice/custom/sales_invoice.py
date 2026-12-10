@@ -141,22 +141,7 @@ class SalesInvoiceGenerator(EInvoiceGenerator):
 			buyer.electronic_address = ("EM", buyer.address.email_id)
 
 		if self.invoice.tax_id:
-<<<<<<< HEAD
-			if is_valid_swiss_vat_id(self.invoice.tax_id):
-				buyer.tax_registration = ("VA", normalize_swiss_vat_id(self.invoice.tax_id))
-			else:
-				try:
-					buyer.tax_registration = ("VA", validate_vat_id(self.invoice.tax_id.strip()))
-				except ValueError:
-					buyer.tax_registration = ("FC", self.invoice.tax_id.strip())
-=======
-			customer_vat_scheme, customer_tax_id = get_tax_registration(self.invoice.tax_id)
-
-			# BR-O-02: category O invoices must not contain Buyer VAT identifier (BT-48).
-			# Keep FC. Customer Tax ID stays in ERPNext for other invoices.
-			if not (customer_vat_scheme == "VA" and self._has_not_subject_to_vat_line()):
-				buyer.tax_registration = (customer_vat_scheme, customer_tax_id)
->>>>>>> d71933d (feat: e-invoices for self-billed Purchase Invoices (#334))
+			buyer.tax_registration = get_tax_registration(self.invoice.tax_id)
 
 		return buyer
 
