@@ -29,16 +29,21 @@ frappe.ui.form.on("Purchase Invoice", {
 		}
 
 		const supplier = frm.doc.supplier;
-		return frappe.db.get_value("Supplier", supplier, "self_billing_einvoice_profile").then((r) => {
-			if (frm.doc.supplier !== supplier) {
-				// The user selected another supplier while this request was pending
-				return;
-			}
+		return frappe.db.get_value("Supplier", supplier, "self_billing_einvoice_profile").then(
+			(r) => {
+				if (frm.doc.supplier !== supplier) {
+					// The user selected another supplier while this request was pending
+					return;
+				}
 
-			// An empty profile is undefined after save and reload
-			const profile = r.message.self_billing_einvoice_profile || undefined;
-			return frm.set_value({ is_self_billed: profile ? 1 : 0, einvoice_profile: profile });
-		});
+				// An empty profile is undefined after save and reload
+				const profile = r.message.self_billing_einvoice_profile || undefined;
+				return frm.set_value({ is_self_billed: profile ? 1 : 0, einvoice_profile: profile });
+			},
+			() => {
+				// ERPNext's own supplier handler runs after this one, also if the lookup fails
+			}
+		);
 	},
 	is_self_billed: function (frm) {
 		if (!frm.doc.is_self_billed) {
