@@ -3,7 +3,9 @@ frappe.ui.form.on("Purchase Invoice", {
 		frm.trigger("add_einvoice_button");
 
 		if (!frm.is_dirty() && !frm.doc.einvoice_is_correct && frm.doc.einvoice_profile) {
-			frm.dashboard.set_headline_alert(__("Please note the validation errors of the e-invoice."));
+			frm.dashboard.set_headline_alert(
+				__("Please note the validation errors of the e-invoice.")
+			);
 		}
 	},
 	supplier: function (frm) {
@@ -38,7 +40,10 @@ frappe.ui.form.on("Purchase Invoice", {
 
 				// An empty profile is undefined after save and reload
 				const profile = r.message.self_billing_einvoice_profile || undefined;
-				return frm.set_value({ is_self_billed: profile ? 1 : 0, einvoice_profile: profile });
+				return frm.set_value({
+					is_self_billed: profile ? 1 : 0,
+					einvoice_profile: profile,
+				});
 			},
 			() => {
 				// ERPNext's own supplier handler runs after this one, also if the lookup fails
