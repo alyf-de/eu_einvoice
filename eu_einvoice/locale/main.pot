@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: European e-Invoice VERSION\n"
 "Report-Msgid-Bugs-To: hallo@alyf.de\n"
-"POT-Creation-Date: 2026-12-10 18:33+0053\n"
-"PO-Revision-Date: 2026-12-10 18:33+0053\n"
+"POT-Creation-Date: 2026-12-10 18:42+0053\n"
+"PO-Revision-Date: 2026-12-10 18:42+0053\n"
 "Last-Translator: hallo@alyf.de\n"
 "Language-Team: hallo@alyf.de\n"
 "MIME-Version: 1.0\n"
@@ -230,7 +230,7 @@ msgstr ""
 msgid "Default VAT exemption reason"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/custom/purchase_invoice.js:48
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.js:52
 #: eu_einvoice/european_e_invoice/custom/sales_invoice.js:32
 msgid "Download eInvoice"
 msgstr ""
@@ -745,6 +745,7 @@ msgstr ""
 msgid "Validation Warnings"
 msgstr ""
 
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.js:60
 #: eu_einvoice/european_e_invoice/custom/sales_invoice.js:41
 #: eu_einvoice/public/js/viewer.js:88
 msgid "View e-Invoice"
