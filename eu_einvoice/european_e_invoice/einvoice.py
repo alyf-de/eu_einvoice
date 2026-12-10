@@ -697,6 +697,10 @@ def validate_doc(doc, event):
 		return
 
 	for tax_row in doc.taxes:
+		if tax_row.get("category") == "Valuation":
+			# Purchase taxes that only change the item valuation are not part of the e-invoice
+			continue
+
 		if tax_row.charge_type == "On Item Quantity":
 			frappe.msgprint(
 				_("{0} row #{1}: Type '{2}' is not supported in e-invoice").format(
