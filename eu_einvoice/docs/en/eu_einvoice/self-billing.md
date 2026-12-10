@@ -5,11 +5,6 @@ roles:
   - Accounts User
   - Accounts Manager
   - System Manager
-sources:
-  - eu_einvoice/european_e_invoice/custom/purchase_invoice.py
-  - eu_einvoice/european_e_invoice/custom/purchase_invoice.js
-  - eu_einvoice/custom_fields.py
-source_rev: cabc64e
 ---
 
 In self-billing (German: _Gutschriftverfahren_), you issue the invoice for a supply you received, on behalf of your supplier. Typical cases are commissions for sales partners or credit notes for producers. The supplier must have agreed to this beforehand.
