@@ -1,12 +1,12 @@
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from eu_einvoice.european_e_invoice.doctype.e_invoice_attachment_row.e_invoice_attachment_row import (
 	on_doctype_update,
 )
 
 
-class TestEInvoiceAttachmentRow(FrappeTestCase):
+class TestEInvoiceAttachmentRow(IntegrationTestCase):
 	def test_unique_parent_file_name_constraint(self):
 		on_doctype_update()
 
