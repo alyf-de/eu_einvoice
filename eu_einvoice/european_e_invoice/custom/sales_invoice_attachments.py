@@ -3,16 +3,28 @@
 
 from __future__ import annotations
 
+import mimetypes
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import frappe
 from frappe import _
+from frappe.core.doctype.file.file import URL_PREFIXES
 from frappe.utils import cstr
 
 if TYPE_CHECKING:
 	from erpnext.accounts.doctype.sales_invoice.sales_invoice import SalesInvoice
+
+# BR-CL-24: the only MIME codes EN 16931 allows for an attached document
+ALLOWED_EMBED_MIME_TYPES = {
+	"application/pdf",
+	"image/png",
+	"image/jpeg",
+	"text/csv",
+	"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+	"application/vnd.oasis.opendocument.spreadsheet",
+}
 
 
 @dataclass(frozen=True)
@@ -88,6 +100,25 @@ def _validate_embed_file_attached_to_invoice(invoice: SalesInvoice, file_id: str
 		_raise_invalid_embed_file(display_name, file_id)
 
 
+def _validate_embed_file_type(row) -> None:
+	"""Raise when the local **File** of *row* has a MIME type that BR-CL-24 does not allow.
+
+	Remote files are referenced by URL and have no MIME code.
+	"""
+	file_url = frappe.db.get_value("File", row.file, "file_url")
+	if cstr(file_url).startswith(URL_PREFIXES):
+		return
+
+	if mimetypes.guess_type(cstr(row.file_name))[0] not in ALLOWED_EMBED_MIME_TYPES:
+		frappe.throw(
+			_(
+				"Embedded Documents row #{0} ({1}): this file type is not allowed in an e-invoice. "
+				"Allowed file types: {2}"
+			).format(row.idx, row.file_name, "PDF, PNG, JPEG, CSV, XLSX, ODS"),
+			title=_("Unsupported attachment file type"),
+		)
+
+
 def get_embed_attachments(invoice: SalesInvoice) -> list[EmbedAttachment]:
 	"""Return the embedded documents from the ``einvoice_attachments`` child table.
 
@@ -138,6 +169,7 @@ def validate_einvoice_attachment_rows(invoice: SalesInvoice) -> None:
 
 	for row in rows:
 		_validate_embed_file_attached_to_invoice(invoice, row.file, row.file_name)
+		_validate_embed_file_type(row)
 
 	# Check for duplicate content hashes
 	hash_groups: dict[str, list] = defaultdict(list)

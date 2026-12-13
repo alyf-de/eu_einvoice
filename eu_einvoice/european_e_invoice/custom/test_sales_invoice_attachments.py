@@ -248,6 +248,40 @@ class UnitTestValidateEinvoiceAttachmentRows(UnitTestCase):
 
 		self.assertIn("unique filename", str(error.exception).lower())
 
+	def validate_single_row(self, file_name: str, file_url: str) -> None:
+		invoice = make_embed_test_invoice(
+			name="SINV-UNIT-TYPE",
+			einvoice_attachments=[frappe._dict(idx=1, file="F-TYPE", file_name=file_name, display_name=None)],
+		)
+
+		def mock_get_value(doctype, name=None, fieldname=None, *args, **kwargs):
+			if doctype == "File" and isinstance(fieldname, tuple):
+				return ("Sales Invoice", "SINV-UNIT-TYPE")
+			if doctype == "File" and fieldname == "file_url":
+				return file_url
+			return None
+
+		with patch.object(frappe.db, "get_value", side_effect=mock_get_value):
+			validate_einvoice_attachment_rows(invoice)
+
+	def test_unsupported_file_type_raises(self):
+		for file_name in ("annex", "annex.xyz", "notes.txt"):
+			with self.subTest(file_name=file_name):
+				with self.assertRaises(frappe.ValidationError) as error:
+					self.validate_single_row(file_name, f"/files/{file_name}")
+
+				self.assertIn("row #1", str(error.exception))
+				self.assertIn(file_name, str(error.exception))
+				self.assertIn("PDF", str(error.exception))
+
+	def test_allowed_file_type_passes(self):
+		for file_name in ("SCAN.PDF", "photo.jpeg", "table.csv", "table.xlsx", "table.ods"):
+			with self.subTest(file_name=file_name):
+				self.validate_single_row(file_name, f"/files/{file_name}")
+
+	def test_remote_file_with_any_file_type_passes(self):
+		self.validate_single_row("annex", "https://example.com/annex")
+
 	def test_embed_attachments_distinct_916_properties_for_shared_file_url(self):
 		"""BR-52 + BR-DE-22: one ARD 916 per row; distinct IssuerAssignedID and @filename."""
 		shared_content = LOCAL_ANNEX_PNG_BYTES + b"-dup-content"
@@ -320,6 +354,24 @@ class IntegrationTestSalesInvoiceAttachments(IntegrationTestCase):
 
 		self.assertEqual(len(doc.einvoice_attachments), 2)
 		self.assertIn("unique filename", str(error.exception).lower())
+
+	def test_save_blocks_unsupported_embed_file_type(self):
+		annex_file = create_embed_test_annex_file(
+			file_name=f"notes-{frappe.generate_hash(length=8)}.txt",
+			content=b"plain text",
+		)
+		self.addCleanup(delete_embed_test_annex_file, annex_file.name)
+
+		sales_invoice = ensure_embed_test_sales_invoice()
+		self.addCleanup(delete_embed_test_sales_invoice, sales_invoice.name)
+		attach_embed_test_annex_file_to_sales_invoice(annex_file, sales_invoice)
+		append_attachment_rows(sales_invoice, [{"file": annex_file.name}])
+
+		with self.assertRaises(frappe.ValidationError) as error:
+			sales_invoice.save(ignore_permissions=True)
+
+		self.assertIn(annex_file.file_name, str(error.exception))
+		self.assertIn("not allowed", str(error.exception))
 
 	def test_get_embed_attachments_returns_rows_in_order(self):
 		annex_one = create_embed_test_annex_file(
