@@ -152,7 +152,7 @@ def _get_legacy_embed_attachment(invoice: SalesInvoice) -> list[EmbedAttachment]
 	Raises:
 		frappe.ValidationError: When the legacy URL does not resolve to a **File** row.
 	"""
-	if not invoice.einvoice_embedded_document:
+	if not invoice.get("einvoice_embedded_document"):
 		return []
 
 	file = find_file_by_url(invoice.einvoice_embedded_document)
@@ -216,7 +216,7 @@ def get_embed_attachments(invoice: SalesInvoice) -> list[EmbedAttachment]:
 	"""
 	if frappe.db.get_single_value("E Invoice Settings", "multi_attachment_embed_enabled"):
 		# Prefer table annexes once present; only block when legacy is still the sole source.
-		if invoice.einvoice_embedded_document and not invoice.get("einvoice_attachments"):
+		if invoice.get("einvoice_embedded_document") and not invoice.get("einvoice_attachments"):
 			frappe.throw(
 				_(
 					"The Embedded Document has not been migrated to the Embedded Documents table yet. "
@@ -297,7 +297,7 @@ def migrate_legacy_embed_to_table(
 			when ``einvoice_attachments`` already has rows, the broken link is cleared so
 			table annexes can be used for embed.
 	"""
-	if not invoice.einvoice_embedded_document:
+	if not invoice.get("einvoice_embedded_document"):
 		return False
 
 	file_url = invoice.einvoice_embedded_document

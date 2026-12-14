@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: European e-Invoice VERSION\n"
 "Report-Msgid-Bugs-To: hallo@alyf.de\n"
-"POT-Creation-Date: 2026-12-08 03:54+0053\n"
-"PO-Revision-Date: 2026-12-08 03:54+0053\n"
+"POT-Creation-Date: 2026-12-10 21:31+0053\n"
+"PO-Revision-Date: 2026-12-10 21:31+0053\n"
 "Last-Translator: hallo@alyf.de\n"
 "Language-Team: hallo@alyf.de\n"
 "MIME-Version: 1.0\n"
@@ -16,19 +16,19 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: eu_einvoice/european_e_invoice/einvoice.py:730
+#: eu_einvoice/european_e_invoice/einvoice.py:759
 msgid "A document level discount is currently not supported in the e-invoice."
 msgstr ""
 
 #. Label of the error_action_on_save (Select) field in DocType 'E Invoice
 #. Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:54
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:53
 msgid "Action on Validation Error during Save"
 msgstr ""
 
 #. Label of the error_action_on_submit (Select) field in DocType 'E Invoice
 #. Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:61
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:60
 msgid "Action on Validation Error during Submit"
 msgstr ""
 
@@ -38,7 +38,7 @@ msgstr ""
 msgid "Actual Amount"
 msgstr ""
 
-#: eu_einvoice/custom_fields.py:189
+#: eu_einvoice/custom_fields.py:186
 msgid "Additional supporting documents to embed in the e-invoice file."
 msgstr ""
 
@@ -64,7 +64,7 @@ msgstr ""
 
 #. Label of the attach_field_for_xml_file (Autocomplete) field in DocType 'E
 #. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:91
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:90
 msgid "Attach Field for XML File"
 msgstr ""
 
@@ -74,12 +74,12 @@ msgstr ""
 
 #. Label of the auto_name_format_for_xml_file (Data) field in DocType 'E
 #. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:74
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:73
 msgid "Auto Name Format for XML File"
 msgstr ""
 
 #. Label of the auto_attach_xml (Check) field in DocType 'E Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:85
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:84
 msgid "Auto-attach XML File"
 msgstr ""
 
@@ -182,8 +182,8 @@ msgstr ""
 msgid "Buyer Postcode"
 msgstr ""
 
-#: eu_einvoice/custom_fields.py:57 eu_einvoice/custom_fields.py:131
-#: eu_einvoice/custom_fields.py:141
+#: eu_einvoice/custom_fields.py:66 eu_einvoice/custom_fields.py:150
+#: eu_einvoice/custom_fields.py:160
 msgid "Buyer Reference"
 msgstr ""
 
@@ -193,11 +193,11 @@ msgstr ""
 msgid "Calculation Percent"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/einvoice.py:767
+#: eu_einvoice/european_e_invoice/einvoice.py:796
 msgid "Cannot create E Invoice."
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/einvoice.py:781
+#: eu_einvoice/european_e_invoice/einvoice.py:810
 msgid "Cannot validate E Invoice schematron."
 msgstr ""
 
@@ -214,10 +214,10 @@ msgstr ""
 msgid "Clear unresolvable links from the legacy field instead of leaving them unchanged. Each removal is logged."
 msgstr ""
 
-#. Description of the 'Sales Invoice Number Field' (Autocomplete) field in
-#. DocType 'E Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:94
-msgid "Configure this if you are storing  custom invoice numbers in a field other than <code>name</code>."
+#. Description of the 'Invoice Number Field' (Autocomplete) field in DocType 'E
+#. Invoice Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:93
+msgid "Configure this if you are storing custom invoice numbers in a field other than <code>name</code>. Applies to every doctype with e-invoices that has this field."
 msgstr ""
 
 #: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:81
@@ -276,10 +276,11 @@ msgstr ""
 
 #. Label of the vat_exemption_reason_text (Small Text) field in DocType 'E
 #. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:108
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:107
 msgid "Default VAT exemption reason"
 msgstr ""
 
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.js:59
 #: eu_einvoice/european_e_invoice/custom/sales_invoice.js:32
 msgid "Download eInvoice"
 msgstr ""
@@ -319,7 +320,7 @@ msgstr ""
 
 #. Label of the e_invoice_is_correct (Check) field in DocType 'E Invoice
 #. Import'
-#: eu_einvoice/custom_fields.py:194
+#: eu_einvoice/custom_fields.py:233
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:342
 msgid "E Invoice Is Correct"
 msgstr ""
@@ -334,13 +335,13 @@ msgstr ""
 msgid "E Invoice Payment Term"
 msgstr ""
 
-#: eu_einvoice/custom_fields.py:63 eu_einvoice/custom_fields.py:162
+#: eu_einvoice/custom_fields.py:72 eu_einvoice/custom_fields.py:203
 msgid "E Invoice Profile"
 msgstr ""
 
 #. Name of a DocType
 #. Label of a Workspace Sidebar Item
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:143
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:142
 #: eu_einvoice/workspace_sidebar/e_invoicing.json:71
 msgid "E Invoice Settings"
 msgstr ""
@@ -350,16 +351,16 @@ msgstr ""
 msgid "E Invoice Trade Tax"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/einvoice.py:1102
+#: eu_einvoice/european_e_invoice/einvoice.py:1133
 msgid "E Invoice XML file name pattern failed"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/einvoice.py:749
+#: eu_einvoice/european_e_invoice/einvoice.py:778
 msgid "E Invoice is not correct"
 msgstr ""
 
-#: eu_einvoice/custom_fields.py:51 eu_einvoice/custom_fields.py:87
-#: eu_einvoice/custom_fields.py:109 eu_einvoice/custom_fields.py:149
+#: eu_einvoice/custom_fields.py:60 eu_einvoice/custom_fields.py:96
+#: eu_einvoice/custom_fields.py:118 eu_einvoice/custom_fields.py:214
 msgid "E Invoicing"
 msgstr ""
 
@@ -379,26 +380,26 @@ msgstr ""
 msgid "E-Invoicing"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/einvoice.py:89
+#: eu_einvoice/european_e_invoice/einvoice.py:90
 #, python-brace-format
 msgid "E-invoices are not supported for {0}"
 msgstr ""
 
-#: eu_einvoice/custom_fields.py:78 eu_einvoice/custom_fields.py:100
-#: eu_einvoice/custom_fields.py:122
+#: eu_einvoice/custom_fields.py:87 eu_einvoice/custom_fields.py:109
+#: eu_einvoice/custom_fields.py:131
 msgid "Electronic Address"
 msgstr ""
 
-#: eu_einvoice/custom_fields.py:71 eu_einvoice/custom_fields.py:93
-#: eu_einvoice/custom_fields.py:115
+#: eu_einvoice/custom_fields.py:80 eu_einvoice/custom_fields.py:102
+#: eu_einvoice/custom_fields.py:124
 msgid "Electronic Address Scheme"
 msgstr ""
 
-#: eu_einvoice/custom_fields.py:172
+#: eu_einvoice/custom_fields.py:169
 msgid "Embedded Document"
 msgstr ""
 
-#: eu_einvoice/custom_fields.py:184
+#: eu_einvoice/custom_fields.py:181
 msgid "Embedded Documents"
 msgstr ""
 
@@ -418,7 +419,7 @@ msgstr ""
 
 #. Label of the multi_attachment_embed_enabled (Check) field in DocType 'E
 #. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:121
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:120
 msgid "Enable Multiple Attachment Embedding into Invoice PDF/XML"
 msgstr ""
 
@@ -439,7 +440,7 @@ msgstr ""
 
 #. Label of the file_attachments_section (Section Break) field in DocType 'E
 #. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:114
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:113
 msgid "File Attachments"
 msgstr ""
 
@@ -459,7 +460,7 @@ msgstr ""
 
 #. Description of the 'Default VAT exemption reason' (Small Text) field in
 #. DocType 'E Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:105
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:104
 msgid "If set, written to BT-120 (<code>ram:ExemptionReason</code>) on VAT breakdowns where an exemption reason code is emitted. Left unset in the XML when empty."
 msgstr ""
 
@@ -485,6 +486,12 @@ msgstr ""
 msgid "Invoice ID"
 msgstr ""
 
+#. Label of the sales_invoice_number_field (Autocomplete) field in DocType 'E
+#. Invoice Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:96
+msgid "Invoice Number Field"
+msgstr ""
+
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:653
 #, python-brace-format
 msgid "Invoice line {0} has zero quantity but a non-zero amount."
@@ -508,7 +515,7 @@ msgstr ""
 msgid "Legacy embed not migrated"
 msgstr ""
 
-#: eu_einvoice/custom_fields.py:177
+#: eu_einvoice/custom_fields.py:174
 msgid "Legacy single-attachment field. Enable Multiple Attachment Embedding in E Invoice Settings to use the Embedded Documents table for one or more attachments."
 msgstr ""
 
@@ -525,7 +532,7 @@ msgstr ""
 #. Label of the btn_migrate_attachments_to_table (Button) field in DocType 'E
 #. Invoice Settings'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.js:21
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:133
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:132
 msgid "Migrate Existing Attachments to Table"
 msgstr ""
 
@@ -536,7 +543,7 @@ msgstr ""
 
 #. Description of the 'Migrate Existing Attachments to Table' (Button) field in
 #. DocType 'E Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:130
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:129
 msgid "Migrates files linked in the legacy field <b>einvoice_embedded_document</b> to the <b>Embedded Documents</b> table. Opens a dialog where you can choose whether unresolvable legacy file links are skipped (left unchanged, logged) or removed from the field."
 msgstr ""
 
@@ -570,7 +577,7 @@ msgstr ""
 
 #. Description of the 'Auto-attach XML File' (Check) field in DocType 'E
 #. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:82
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:81
 msgid "On submit, only for E Invoice Profile \"XRECHNUNG\""
 msgstr ""
 
@@ -588,7 +595,7 @@ msgstr ""
 
 #. Description of the 'Auto Name Format for XML File' (Data) field in DocType
 #. 'E Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:71
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:70
 #, python-brace-format
 msgid ""
 "Pattern for the <b>file name</b> of the XML.  <b>.xml</b> is appended automatically. Leave <b>empty</b> to use the document <b>name</b> (Sales Invoice ID). In case of an error, the document <b>name</b> is used as fallback.\n"
@@ -609,6 +616,7 @@ msgstr ""
 msgid "Please map all invoice lines to an item before submitting"
 msgstr ""
 
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.js:6
 #: eu_einvoice/european_e_invoice/custom/sales_invoice.js:24
 msgid "Please note the validation errors of the e-invoice."
 msgstr ""
@@ -665,14 +673,16 @@ msgstr ""
 msgid "Rendering e-invoice…"
 msgstr ""
 
-#. Label of the sales_invoice_number_field (Autocomplete) field in DocType 'E
-#. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:97
-msgid "Sales Invoice Number Field"
-msgstr ""
-
 #: eu_einvoice/european_e_invoice/custom/sales_invoice.js:72
 msgid "Save required"
+msgstr ""
+
+#: eu_einvoice/custom_fields.py:49
+msgid "Self-billed Invoice"
+msgstr ""
+
+#: eu_einvoice/custom_fields.py:138
+msgid "Self-billing E Invoice Profile"
 msgstr ""
 
 #. Label of the seller_tab (Tab Break) field in DocType 'E Invoice Import'
@@ -743,6 +753,10 @@ msgstr ""
 msgid "Set once when the file is uploaded."
 msgstr ""
 
+#: eu_einvoice/custom_fields.py:143
+msgid "Set this if we issue the invoices for this supplier (self-billing). Selecting this supplier in a Purchase Invoice marks it as self-billed with this profile."
+msgstr ""
+
 #. Label of the settlement_tab (Tab Break) field in DocType 'E Invoice Import'
 #. Label of the settlement_section (Section Break) field in DocType 'E Invoice
 #. Item'
@@ -757,6 +771,16 @@ msgstr ""
 
 #: eu_einvoice/custom_fields.py:43
 msgid "Supplier Invoice File"
+msgstr ""
+
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:263
+#, python-brace-format
+msgid "Supplier {0} has no default bank account with an IBAN, so the e-invoice has no payee account."
+msgstr ""
+
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:238
+#, python-brace-format
+msgid "Supplier {0} is an internal supplier. Inter-company invoices are usually not self-billed."
 msgstr ""
 
 #. Label of the tax_basis_total (Currency) field in DocType 'E Invoice Import'
@@ -792,6 +816,11 @@ msgstr ""
 
 #: eu_einvoice/european_e_invoice/viewer.py:136
 msgid "This e-invoice is too large to be visualized."
+msgstr ""
+
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:231
+#, python-brace-format
+msgid "This invoice is linked to the supplier's e-invoice {0}. A self-billed invoice would bill the same supply twice."
 msgstr ""
 
 #. Label of the total_prepaid (Currency) field in DocType 'E Invoice Import'
@@ -833,7 +862,7 @@ msgstr ""
 
 #. Label of the section_break_bt120 (Section Break) field in DocType 'E Invoice
 #. Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:102
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:101
 msgid "VAT exemption (e-invoice)"
 msgstr ""
 
@@ -845,14 +874,14 @@ msgstr ""
 
 #. Label of the validate_sales_invoice_on_save (Check) field in DocType 'E
 #. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:33
-msgid "Validate Sales Invoice on Save"
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:32
+msgid "Validate Invoice on Save"
 msgstr ""
 
 #. Label of the validate_sales_invoice_on_submit (Check) field in DocType 'E
 #. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:39
-msgid "Validate Sales Invoice on Submit"
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:38
+msgid "Validate Invoice on Submit"
 msgstr ""
 
 #. Label of the validation_details_section (Section Break) field in DocType 'E
@@ -862,17 +891,18 @@ msgid "Validation Details"
 msgstr ""
 
 #. Label of the validation_errors (Text) field in DocType 'E Invoice Import'
-#: eu_einvoice/custom_fields.py:204
+#: eu_einvoice/custom_fields.py:243
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:325
 msgid "Validation Errors"
 msgstr ""
 
 #. Label of the validation_warnings (Text) field in DocType 'E Invoice Import'
-#: eu_einvoice/custom_fields.py:214
+#: eu_einvoice/custom_fields.py:253
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:465
 msgid "Validation Warnings"
 msgstr ""
 
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.js:67
 #: eu_einvoice/european_e_invoice/custom/sales_invoice.js:41
 #: eu_einvoice/public/js/viewer.js:88
 msgid "View e-Invoice"
@@ -882,21 +912,26 @@ msgstr ""
 #. DocType 'E Invoice Settings'
 #. Option for the 'Action on Validation Error during Submit' (Select) field in
 #. DocType 'E Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:55
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:54
 msgid "Warning Message"
 msgstr ""
 
 #. Description of the 'Enable Multiple Attachment Embedding into Invoice
 #. PDF/XML' (Check) field in DocType 'E Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:118
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:117
 msgid ""
 "When enabled, users can add multiple extra files on <b>Sales Invoice</b> to embed as attachments in the e-invoice XML.<br>\n"
 "This adds an additional child table to Sales Invoice and <b>cannot be disabled</b> once enabled. Saving the setting enqueues a migration job that migrates all legacy embedded documents into the new table. "
 msgstr ""
 
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:248
+#, python-brace-format
+msgid "With VAT category {0}, the e-invoice states no VAT, so the taxes and charges must add up to zero."
+msgstr ""
+
 #. Label of the section_break_yldr (Section Break) field in DocType 'E Invoice
 #. Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:68
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:67
 msgid "XML Settings"
 msgstr ""
 
@@ -919,22 +954,32 @@ msgstr ""
 msgid "{0} Migration finished."
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/einvoice.py:709
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:223
+#, python-brace-format
+msgid "{0} must be one of {1}."
+msgstr ""
+
+#: eu_einvoice/european_e_invoice/einvoice.py:738
 #, python-brace-format
 msgid "{0} row #{1}: Discount Date should be after Posting Date"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/einvoice.py:699
+#: eu_einvoice/european_e_invoice/einvoice.py:728
 #, python-brace-format
 msgid "{0} row #{1}: The charge type 'Actual' is only supported in the eInvoice profiles 'EXTENDED' and 'XRECHNUNG'."
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/einvoice.py:686
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:255
+#, python-brace-format
+msgid "{0} row #{1}: The e-invoice will not be valid with deducted taxes."
+msgstr ""
+
+#: eu_einvoice/european_e_invoice/einvoice.py:715
 #, python-brace-format
 msgid "{0} row #{1}: Type '{2}' is not supported in e-invoice"
 msgstr ""
 
-#: eu_einvoice/european_e_invoice/einvoice.py:721
+#: eu_einvoice/european_e_invoice/einvoice.py:750
 #, python-brace-format
 msgid "{0}: Only one mode of payment will be considered in the e-invoice."
 msgstr ""

@@ -9,9 +9,9 @@ roles:
 
 The e-invoice viewer shows an e-invoice as a standardized HTML page.
 
-## Preview of a Sales Invoice
+## Preview of an invoice
 
-Use **View e-Invoice** in the menu of a **Sales Invoice** to see the e-invoice that the app generates from the document now. This is the same XML as **Download eInvoice**. To see an e-invoice file that was attached earlier (for example on submit), use the eye icon on that file.
+Use **View e-Invoice** in the menu of a **Sales Invoice** or a self-billed **Purchase Invoice** with an _E Invoice Profile_ to see the e-invoice that the app generates from the document now. This is the same XML as **Download eInvoice**. To see an e-invoice file that was attached earlier (for example on submit), use the eye icon on that file.
 
 ## Eye icon on attachments
 
