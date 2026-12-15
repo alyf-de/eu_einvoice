@@ -34,7 +34,7 @@ SETTINGS_TABLE_FIELD = "e_invoice_error_solutions"
 
 
 def get_default_solutions() -> list[dict]:
-	"""Built-in solutions seeded by patch; English msgids for .po extraction."""
+	"""Built-in solutions seeded on install and migrate; English msgids for .po extraction."""
 	return [
 		{
 			"error_code": "BR-DE-15",
@@ -90,6 +90,34 @@ def get_default_solutions() -> list[dict]:
 			),
 		},
 	]
+
+
+def seed_default_error_solutions() -> int:
+	"""Insert missing built-in solutions; never overwrite existing rows by error code.
+
+	Used from ``after_install`` (fresh sites skip patches) and from the migrate
+	patch (existing sites). Rows already present for an ``error_code`` — whether
+	user-edited or previously shipped — are left unchanged. New built-ins with
+	new codes are appended.
+	"""
+	settings = frappe.get_single(SETTINGS_DOCTYPE)
+	existing_codes = {row.error_code for row in settings.e_invoice_error_solutions}
+	added = 0
+
+	for solution in get_default_solutions():
+		if solution["error_code"] in existing_codes:
+			continue
+		settings.append(SETTINGS_TABLE_FIELD, solution)
+		existing_codes.add(solution["error_code"])
+		added += 1
+
+	if not added:
+		return 0
+
+	settings.flags.ignore_mandatory = True
+	settings.flags.ignore_validate = True
+	settings.save(ignore_permissions=True)
+	return added
 
 
 def onload(doc, event=None):

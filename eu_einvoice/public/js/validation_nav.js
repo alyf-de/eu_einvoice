@@ -92,7 +92,8 @@ eu_einvoice.validation_nav._on_desk_link_click = function (e) {
 	const frm = eu_einvoice.validation_nav._frm_for_panel(anchor);
 	const same_doc = eu_einvoice.validation_nav._is_same_doc(frm, parsed);
 
-	// Same document: close dialog and scroll. Other documents: plain link navigation.
+	// Same document: close dialog and scroll. Other documents: plain link navigation
+	// (scroll-to-field is optional; Desk may mangle #field?query).
 	if (!(same_doc && parsed.scroll_to)) {
 		if (frappe.msg_dialog && frappe.msg_dialog.$wrapper && frappe.msg_dialog.$wrapper.is(":visible")) {
 			frappe.hide_msgprint();

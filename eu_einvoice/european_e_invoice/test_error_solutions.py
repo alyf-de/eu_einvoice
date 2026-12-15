@@ -10,6 +10,7 @@ from eu_einvoice.european_e_invoice.error_solutions import (
 	get_default_solutions,
 	get_error_solutions,
 	onload,
+	seed_default_error_solutions,
 	translate_solution,
 )
 
@@ -115,17 +116,33 @@ class TestErrorSolutionsIntegration(IntegrationTestCase):
 		self.assertIn("BT-29", html)
 		self.assertIn("supplier_numbers", html)
 
-	def test_add_default_error_solutions_patch_is_idempotent(self):
-		from eu_einvoice.patches.add_default_error_solutions import execute
-
-		execute()
+	def test_seed_default_error_solutions_is_idempotent(self):
+		seed_default_error_solutions()
 		settings = frappe.get_single("E Invoice Settings")
 		codes_after_first = [row.error_code for row in settings.e_invoice_error_solutions]
 		self.assertIn("BR-DE-15", codes_after_first)
 		count_after_first = len(codes_after_first)
 
-		execute()
+		self.assertEqual(seed_default_error_solutions(), 0)
 		settings.reload()
 		codes_after_second = [row.error_code for row in settings.e_invoice_error_solutions]
 		self.assertEqual(len(codes_after_second), count_after_first)
 		self.assertEqual(len(codes_after_second), len(set(codes_after_second)))
+
+	def test_seed_preserves_custom_and_adds_missing(self):
+		custom = "<p>Site-specific help for BR-DE-15</p>"
+		settings = frappe.get_single("E Invoice Settings")
+		settings.append(
+			"e_invoice_error_solutions",
+			{"error_code": "BR-DE-15", "solution": custom},
+		)
+		settings.save()
+
+		added = seed_default_error_solutions()
+		self.assertGreater(added, 0)
+
+		settings.reload()
+		by_code = {row.error_code: row.solution for row in settings.e_invoice_error_solutions}
+		self.assertEqual(by_code["BR-DE-15"], custom)
+		self.assertIn("BR-CO-26", by_code)
+		self.assertEqual(len(by_code), len(get_default_solutions()))

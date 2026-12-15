@@ -78,4 +78,4 @@ Under **E Invoice Settings** → *Error Solutions*, add rows for frequent Schema
 - *Error Code*: a whole-token match in *Validation Errors* (for example "BR-DE-15" or "Buyer reference"). "BR-DE-1" does not match "[BR-DE-15]".
 - *Solution*: help text shown on the **Sales Invoice** when that token appears. Default texts are stored in English and translated via `.po` or **Translation**; after you edit a row in settings, that row is shown as written.
 
-Identical solution texts for related codes are shown once, with all matching codes listed together. A few common rules (for example "BR-DE-15", "BR-CO-26", "BR-DE-5") are seeded on migrate; existing custom rows are left unchanged.
+Identical solution texts for related codes are shown once, with all matching codes listed together. A few common rules (for example "BR-DE-15", "BR-CO-26", "BR-DE-5") are seeded on install and on migrate. Existing rows for the same *Error Code* (including your own edits) are left unchanged; later app releases only append solutions for new codes.
