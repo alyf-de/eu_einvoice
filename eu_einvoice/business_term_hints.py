@@ -131,27 +131,33 @@ _BT_HINTS: dict[str, tuple[FieldHint, ...]] = {
 		FieldHint("Sales Invoice", "Company Contact Person", "company_contact_person"),
 		FieldHint(
 			"Contact",
-			"Full Name",
-			"full_name",
+			"First Name",
+			"first_name",
+			link_field="company_contact_person",
+		),
+		FieldHint(
+			"Contact",
+			"Last Name",
+			"last_name",
 			link_field="company_contact_person",
 		),
 	),
 	"BT-42": (
 		FieldHint(
 			"Contact",
-			"Phone",
-			"phone",
+			"Contact Numbers",
+			"phone_nos",
 			note="Company Contact Person",
 			link_field="company_contact_person",
 		),
 		FieldHint("Company", "Phone No", "phone_no", link_field="company"),
 	),
-	# Contact email only; Company Email is a BT-34 electronic-address fallback, not BT-43.
+	# Contact emails only; Company Email is a BT-34 electronic-address fallback, not BT-43.
 	"BT-43": (
 		FieldHint(
 			"Contact",
-			"Email Address",
-			"email_id",
+			"Email IDs",
+			"email_ids",
 			note="Company Contact Person",
 			link_field="company_contact_person",
 		),
@@ -219,13 +225,14 @@ _BT_HINTS: dict[str, tuple[FieldHint, ...]] = {
 	),
 	"BT-56": (
 		FieldHint("Sales Invoice", "Contact Person", "contact_person"),
-		FieldHint("Contact", "Full Name", "full_name", link_field="contact_person"),
+		FieldHint("Contact", "First Name", "first_name", link_field="contact_person"),
+		FieldHint("Contact", "Last Name", "last_name", link_field="contact_person"),
 	),
 	"BT-57": (
 		FieldHint(
 			"Contact",
-			"Phone",
-			"phone",
+			"Contact Numbers",
+			"phone_nos",
 			note="Contact Person",
 			link_field="contact_person",
 		),
@@ -233,8 +240,8 @@ _BT_HINTS: dict[str, tuple[FieldHint, ...]] = {
 	"BT-58": (
 		FieldHint(
 			"Contact",
-			"Email Address",
-			"email_id",
+			"Email IDs",
+			"email_ids",
 			note="Contact Person",
 			link_field="contact_person",
 		),
@@ -341,7 +348,7 @@ _BT_HINTS: dict[str, tuple[FieldHint, ...]] = {
 	"BG-19": (FieldHint("Sales Invoice", "Payment Schedule", "payment_schedule"),),
 	"BG-21": (FieldHint("Sales Invoice", "Sales Taxes and Charges", "taxes"),),
 	"BG-23": (FieldHint("Sales Invoice", "Sales Taxes and Charges", "taxes"),),
-	"BG-24": (FieldHint("Sales Invoice", "Embedded Document", "einvoice_embedded_document"),),
+	"BG-24": (FieldHint("Sales Invoice", "Embedded Documents", "einvoice_attachments"),),
 	"BG-25": (FieldHint("Sales Invoice", "Items", "items"),),
 	"BG-26": (FieldHint("Sales Invoice", "Items", "items"),),
 	"BG-27": (FieldHint("Sales Invoice", "Items", "items"),),

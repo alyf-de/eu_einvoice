@@ -66,8 +66,26 @@ class TestBusinessTermHints(unittest.TestCase):
 		hints = get_hints_for_code("BT-43")
 		self.assertEqual(len(hints), 1)
 		self.assertEqual(hints[0].doctype, "Contact")
-		self.assertEqual(hints[0].fieldname, "email_id")
+		self.assertEqual(hints[0].fieldname, "email_ids")
 		self.assertEqual(hints[0].link_field, "company_contact_person")
+
+	def test_contact_hints_target_editable_fields(self):
+		bt41 = {h.fieldname for h in get_hints_for_code("BT-41")}
+		self.assertIn("first_name", bt41)
+		self.assertIn("last_name", bt41)
+		self.assertNotIn("full_name", bt41)
+		self.assertEqual(get_hints_for_code("BT-42")[0].fieldname, "phone_nos")
+		self.assertEqual(get_hints_for_code("BT-57")[0].fieldname, "phone_nos")
+		self.assertEqual(get_hints_for_code("BT-58")[0].fieldname, "email_ids")
+		bt56 = {h.fieldname for h in get_hints_for_code("BT-56")}
+		self.assertIn("first_name", bt56)
+		self.assertIn("last_name", bt56)
+
+	def test_bg_24_maps_to_einvoice_attachments(self):
+		hints = get_hints_for_code("BG-24")
+		self.assertEqual(len(hints), 1)
+		self.assertEqual(hints[0].doctype, "Sales Invoice")
+		self.assertEqual(hints[0].fieldname, "einvoice_attachments")
 
 	def test_buyer_address_lines_and_electronic_scheme(self):
 		bt50 = get_hints_for_code("BT-50")
