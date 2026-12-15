@@ -5,7 +5,7 @@ import os
 import re
 from base64 import b64encode
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING
 
 import frappe
 from drafthorse.models.accounting import ApplicableTradeTax, AppliedTradeTax
@@ -979,13 +979,26 @@ def download_pdf(
 	no_letterhead: bool | int = 0,
 	language: str | None = None,
 	letterhead: str | None = None,
-	pdf_generator: Literal["wkhtmltopdf", "chrome"] | None = None,
+	pdf_generator: str | None = None,
+	style: str | None = None,
+	settings: str | None = None,
 ):
 	from frappe.utils.print_format import download_pdf as frappe_download_pdf
 
 	# Regular Frappe PDF download
 	# Sets frappe.local.response.filecontent to the PDF data
-	frappe_download_pdf(doctype, name, format, doc, no_letterhead, language, letterhead, pdf_generator)
+	frappe_download_pdf(
+		doctype,
+		name,
+		format,
+		doc=doc,
+		no_letterhead=no_letterhead,
+		language=language,
+		letterhead=letterhead,
+		pdf_generator=pdf_generator,
+		style=style,
+		settings=settings,
+	)
 
 	# If the doctype supports e-invoices, try to attach the XML to the PDF
 	if get_generator_class(doctype):
