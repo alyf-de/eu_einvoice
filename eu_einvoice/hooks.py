@@ -27,12 +27,16 @@ develop_version = "17.x.x-develop"
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/eu_einvoice/css/eu_einvoice.css"
+app_include_css = "/assets/eu_einvoice/css/eu_einvoice.css"
 app_include_js = [
 	"/assets/eu_einvoice/js/utils.js",
 	"/assets/eu_einvoice/js/queries.js",
 	"/assets/eu_einvoice/js/validation_nav.js",
+	"/assets/eu_einvoice/js/viewer.js",
 ]
+
+# Desk boot: DocTypes whose forms show the e-invoice viewer icon on attachments
+extend_bootinfo = "eu_einvoice.boot.boot_session"
 
 # include js, css files in header of web template
 # web_include_css = "/assets/eu_einvoice/css/eu_einvoice.css"
@@ -52,6 +56,7 @@ app_include_js = [
 doctype_js = {
 	"Purchase Order": "european_e_invoice/custom/purchase_order.js",
 	"Sales Invoice": "european_e_invoice/custom/sales_invoice.js",
+	"Purchase Invoice": "european_e_invoice/custom/purchase_invoice.js",
 	"Company": "european_e_invoice/custom/company.js",
 	"Customer": "european_e_invoice/custom/customer.js",
 	"Supplier": "european_e_invoice/custom/supplier.js",
@@ -151,16 +156,25 @@ after_install = "eu_einvoice.install.after_install"
 # Hook on document methods and events
 
 doc_events = {
+	"File": {
+		"after_insert": "eu_einvoice.european_e_invoice.viewer.set_is_einvoice",
+	},
 	"Sales Invoice": {
 		"onload": "eu_einvoice.european_e_invoice.error_solutions.onload",
 		"validate": "eu_einvoice.european_e_invoice.einvoice.validate_doc",
 		"on_submit": "eu_einvoice.european_e_invoice.einvoice.attach_xml_on_submit",
-	}
+	},
+	"Purchase Invoice": {
+		# Runs the generic validate_doc for self-billed invoices only
+		"validate": "eu_einvoice.european_e_invoice.custom.purchase_invoice.validate",
+		"on_submit": "eu_einvoice.european_e_invoice.einvoice.attach_xml_on_submit",
+	},
 }
 
 # E-invoice generator per doctype. Other apps can register their own doctypes here.
 einvoice_generators = {
 	"Sales Invoice": "eu_einvoice.european_e_invoice.custom.sales_invoice.SalesInvoiceGenerator",
+	"Purchase Invoice": "eu_einvoice.european_e_invoice.custom.purchase_invoice.PurchaseInvoiceGenerator",
 }
 
 # Scheduled Tasks
@@ -187,7 +201,7 @@ einvoice_generators = {
 # Testing
 # -------
 
-# before_tests = "eu_einvoice.install.before_tests"
+before_tests = "eu_einvoice.install.before_tests"
 
 # Overriding Methods
 # ------------------------------

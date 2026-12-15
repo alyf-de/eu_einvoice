@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: European e-Invoice VERSION\n"
 "Report-Msgid-Bugs-To: hallo@alyf.de\n"
-"POT-Creation-Date: 2026-12-11 12:44+0000\n"
+"POT-Creation-Date: 2026-12-10 19:51+0053\n"
 "PO-Revision-Date: 2026-02-05 11:13+0100\n"
 "Last-Translator: hallo@alyf.de\n"
 "Language-Team: hallo@alyf.de\n"
@@ -18,103 +18,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: eu_einvoice/european_e_invoice/error_solutions.py:42
-msgid ""
-"<p>The <em>Buyer Reference</em> is missing.</p><ul><li>Enter the <em>Buyer "
-"Reference</em> in this <strong>Sales Invoice</strong>. Public authorities "
-"provide their Leitweg-ID for this; other customers can provide e.g. an order"
-" number or the name of their contact person.</li><li>Tip: press Ctrl+J to "
-"jump to a field by its label.</li><li>Also enter it in the tab <em>E "
-"Invoicing</em> of the <strong>Customer</strong>, so it is copied into new "
-"invoices automatically.</li></ul>"
-msgstr ""
-"<p>Die <em>Käufer-Referenz</em> fehlt.</p><ul><li>Tragen Sie die <em>Käufer-"
-"Referenz</em> in dieser <strong>Ausgangsrechnung</strong> ein. Öffentliche "
-"Auftraggeber stellen hierfür ihre Leitweg-ID bereit; andere Kunden können z."
-" B. eine Bestellnummer oder den Namen ihrer Kontaktperson "
-"angeben.</li><li>Tipp: Drücken Sie Strg+J, um zu einem Feld über dessen "
-"Bezeichnung zu springen.</li><li>Tragen Sie sie außerdem im Tab "
-"<em>E-Rechnung</em> des <strong>Kunden</strong> ein, damit sie automatisch "
-"in neue Rechnungen übernommen wird.</li></ul>"
-
-#: eu_einvoice/european_e_invoice/error_solutions.py:54
-msgid ""
-"<p>The buyer needs at least one seller identifier: Seller identifier "
-"(BT-29), Seller legal registration identifier (BT-30), and/or Seller VAT "
-"identifier (BT-31).</p><ul><li>Set <em>Company Tax ID</em> on this "
-"<strong>Sales Invoice</strong> (or on the <strong>Company</strong>) so the "
-"Seller VAT identifier (BT-31) is present.</li><li>If BT-31 is omitted (for "
-"example VAT category \"O\"), add a <em>Supplier Number</em> for this "
-"<strong>Company</strong> on the <strong>Customer</strong>, so the Seller "
-"identifier (BT-29) is present.</li></ul>"
-msgstr ""
-"<p>Der Käufer benötigt mindestens eine Verkäuferkennzeichnung: "
-"Verkäuferkennung (BT-29), rechtliche Registrierungskennung des Verkäufers "
-"(BT-30) und/oder USt-IdNr. des Verkäufers (BT-31).</p><ul><li>Setzen Sie die"
-" <em>Eigene Steuernummer</em> in dieser <strong>Ausgangsrechnung</strong> "
-"(oder im <strong>Unternehmen</strong>), damit die USt-IdNr. des Verkäufers "
-"(BT-31) vorhanden ist.</li><li>Wenn BT-31 weggelassen wird (z. B. bei "
-"Umsatzsteuerkategorie „O“), fügen Sie eine <em>Lieferantennummer</em> für "
-"dieses <strong>Unternehmen</strong> beim <strong>Kunden</strong> hinzu, "
-"damit die Verkäuferkennung (BT-29) vorhanden ist.</li></ul>"
-
-#: eu_einvoice/european_e_invoice/error_solutions.py:87
-msgid ""
-"<p>The buyer's electronic address is missing. In the tab <em>E "
-"Invoicing</em> of the <strong>Customer</strong>, set <em>Electronic Address "
-"Scheme</em> to 'EM' (Electronic mail) and <em>Electronic Address</em> to the"
-" email address where the customer receives invoices. For public authorities,"
-" use the Leitweg-ID and the scheme they provide.</p><p>Alternatively, select"
-" a <em>Contact Person</em> with an email address in this <strong>Sales "
-"Invoice</strong>.</p>"
-msgstr ""
-"<p>Die elektronische Adresse des Käufers fehlt. Setzen Sie im Tab "
-"<em>E-Rechnung</em> des <strong>Kunden</strong> das <em>Schema der "
-"elektronischen Adresse</em> auf „EM“ (Electronic mail) und die "
-"<em>Elektronische Adresse</em> auf die E-Mail-Adresse, an der der Kunde "
-"Rechnungen empfängt. Für öffentliche Auftraggeber verwenden Sie die Leitweg-"
-"ID und das von ihnen vorgegebene Schema.</p><p>Alternativ wählen Sie in "
-"dieser <strong>Ausgangsrechnung</strong> eine <em>Kontaktperson</em> mit "
-"E-Mail-Adresse.</p>"
-
-#: eu_einvoice/european_e_invoice/error_solutions.py:80
-msgid ""
-"<p>The email address of the <em>Company Contact Person</em> is missing or "
-"invalid. It must contain exactly one @ sign, no spaces, and at least two "
-"characters before and after the @.</p>"
-msgstr ""
-"<p>Die E-Mail-Adresse der <em>Kontaktperson des Unternehmens</em> fehlt oder"
-" ist ungültig. Sie muss genau ein @-Zeichen enthalten, keine Leerzeichen und"
-" mindestens zwei Zeichen vor und nach dem @.</p>"
-
-#: eu_einvoice/european_e_invoice/error_solutions.py:73
-msgid ""
-"<p>The seller contact email address is missing. Add a primary email address "
-"to the <strong>Contact</strong> selected as <em>Company Contact Person</em>,"
-" or select another <strong>Contact</strong> that has one.</p>"
-msgstr ""
-"<p>Die E-Mail-Adresse des Verkäuferkontakts fehlt. Fügen Sie dem als "
-"<em>Kontaktperson des Unternehmens</em> ausgewählten "
-"<strong>Kontakt</strong> eine primäre E-Mail-Adresse hinzu, oder wählen Sie "
-"einen anderen <strong>Kontakt</strong>, der eine hat.</p>"
-
-#: eu_einvoice/european_e_invoice/error_solutions.py:65
-msgid ""
-"<p>The seller contact is missing. Select a <em>Company Contact Person</em> "
-"in the section <em>Company Address</em> of this <strong>Sales "
-"Invoice</strong>. The <strong>Contact</strong> needs a full name and an "
-"email address.</p><p>Tip: set a <em>Default Sales Contact</em> in the "
-"<strong>Company</strong>, so new invoices get it automatically.</p>"
-msgstr ""
-"<p>Der Verkäuferkontakt fehlt. Wählen Sie in dieser "
-"<strong>Ausgangsrechnung</strong> im Abschnitt <em>Anschrift des "
-"Unternehmens</em> eine <em>Kontaktperson des Unternehmens</em>. Der "
-"<strong>Kontakt</strong> benötigt einen vollständigen Namen und eine E-Mail-"
-"Adresse.</p><p>Tipp: Hinterlegen Sie im <strong>Unternehmen</strong> einen "
-"<em>Standard-Vertriebskontakt</em>, damit neue Rechnungen ihn automatisch "
-"erhalten.</p>"
-
-#: eu_einvoice/european_e_invoice/einvoice.py:717
+#: eu_einvoice/european_e_invoice/einvoice.py:746
 msgid "A document level discount is currently not supported in the e-invoice."
 msgstr ""
 "Ein Rabatt auf der Dokumentebene wird in der E-Rechnung derzeit nicht "
@@ -122,13 +26,13 @@ msgstr ""
 
 #. Label of the error_action_on_save (Select) field in DocType 'E Invoice
 #. Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:51
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:48
 msgid "Action on Validation Error during Save"
 msgstr "Aktion bei Validierungsfehler beim Speichern"
 
 #. Label of the error_action_on_submit (Select) field in DocType 'E Invoice
 #. Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:58
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:55
 msgid "Action on Validation Error during Submit"
 msgstr "Aktion bei Validierungsfehler beim Buchen"
 
@@ -138,9 +42,10 @@ msgstr "Aktion bei Validierungsfehler beim Buchen"
 msgid "Actual Amount"
 msgstr "Tatsächlicher Betrag"
 
-#: eu_einvoice/custom_fields.py:161
-msgid "Additional supporting document to be embedded in the e-invoice file."
-msgstr "Zusätzliches Dokument, das in die E-Rechnung eingebettet werden soll."
+#: eu_einvoice/custom_fields.py:170
+msgid "Additional supporting documents to embed in the e-invoice file."
+msgstr ""
+"Zusätzliche Dokumente, die in die E-Rechnungsdatei eingebettet werden sollen."
 
 #. Label of the agreement_section (Section Break) field in DocType 'E Invoice
 #. Item'
@@ -153,7 +58,7 @@ msgstr "Vereinbarung"
 msgid "Allowance Total"
 msgstr "Abschläge gesamt"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:109
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:110
 msgid ""
 "An E Invoice Import with the same Invoice ID and Supplier already exists."
 msgstr ""
@@ -162,18 +67,22 @@ msgstr ""
 
 #. Label of the attach_field_for_xml_file (Autocomplete) field in DocType 'E
 #. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:78
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:75
 msgid "Attach Field for XML File"
 msgstr "Anhangsfeld für XML-Datei"
 
+#: eu_einvoice/european_e_invoice/custom/sales_invoice.js:63
+msgid "Attach file"
+msgstr "Datei anhängen"
+
 #. Label of the auto_name_format_for_xml_file (Data) field in DocType 'E
 #. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:94
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:91
 msgid "Auto Name Format for XML File"
 msgstr "Namensmuster für die XML-Datei"
 
 #. Label of the auto_attach_xml (Check) field in DocType 'E Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:72
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:69
 msgid "Auto-attach XML File"
 msgstr "XML-Datei automatisch anhängen"
 
@@ -203,8 +112,7 @@ msgstr "Berechnete Menge"
 msgid "Billing Period End"
 msgstr "Leistungszeitraum Ende"
 
-#. Label of the billing_period_start (Date) field in DocType 'E Invoice
-#. Import'
+#. Label of the billing_period_start (Date) field in DocType 'E Invoice Import'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:383
 msgid "Billing Period Start"
 msgstr "Leistungszeitraum Start"
@@ -214,14 +122,12 @@ msgstr "Leistungszeitraum Start"
 msgid "Buyer"
 msgstr "Käufer"
 
-#. Label of the buyer_address_line_1 (Data) field in DocType 'E Invoice
-#. Import'
+#. Label of the buyer_address_line_1 (Data) field in DocType 'E Invoice Import'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:171
 msgid "Buyer Address Line 1"
 msgstr "Käufer-Adresse Zeile 1"
 
-#. Label of the buyer_address_line_2 (Data) field in DocType 'E Invoice
-#. Import'
+#. Label of the buyer_address_line_2 (Data) field in DocType 'E Invoice Import'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:177
 msgid "Buyer Address Line 2"
 msgstr "Käufer-Adresse Zeile 2"
@@ -263,8 +169,8 @@ msgstr "Käufer-Name"
 msgid "Buyer Postcode"
 msgstr "Käufer-Postleitzahl"
 
-#: eu_einvoice/custom_fields.py:42 eu_einvoice/custom_fields.py:116
-#: eu_einvoice/custom_fields.py:126
+#: eu_einvoice/custom_fields.py:61 eu_einvoice/custom_fields.py:145
+#: eu_einvoice/custom_fields.py:155
 msgid "Buyer Reference"
 msgstr "Käufer-Referenz"
 
@@ -274,30 +180,50 @@ msgstr "Käufer-Referenz"
 msgid "Calculation Percent"
 msgstr "Berechnung Prozentsatz"
 
-#: eu_einvoice/european_e_invoice/einvoice.py:754
+#: eu_einvoice/european_e_invoice/einvoice.py:779
 msgid "Cannot create E Invoice."
 msgstr "E-Rechnung konnte nicht erstellt werden."
 
-#: eu_einvoice/european_e_invoice/einvoice.py:768
+#: eu_einvoice/european_e_invoice/einvoice.py:793
 msgid "Cannot validate E Invoice schematron."
 msgstr "E-Rechnung konnte nicht validiert werden."
+
+#: eu_einvoice/european_e_invoice/viewer.py:154
+msgid "Cannot visualize a folder or remote file."
+msgstr "Ordner oder Remote-Dateien können nicht visualisiert werden."
 
 #. Label of the charge_total (Currency) field in DocType 'E Invoice Import'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:457
 msgid "Charge Total"
 msgstr "Zuschläge gesamt"
 
-#. Description of the 'Sales Invoice Number Field' (Autocomplete) field in
-#. DocType 'E Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:81
+#. Description of the 'Invoice Number Field' (Autocomplete) field in DocType 'E
+#. Invoice Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:78
 msgid ""
-"Configure this if you are storing  custom invoice numbers in a field other "
-"than <code>name</code>."
+"Configure this if you are storing custom invoice numbers in a field other "
+"than <code>name</code>. Applies to every doctype with e-invoices that has "
+"this field."
 msgstr ""
-"Konfigurieren Sie dies, wenn Sie benutzerdefinierte Rechnungsnummern in "
-"einem anderen Feld als <code>name</code> speichern."
+"Konfigurieren Sie dies, wenn Sie eigene Rechnungsnummern in einem anderen "
+"Feld als <code>name</code> speichern. Gilt für jeden DocType mit "
+"E-Rechnungen, der dieses Feld hat."
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:237
+#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:69
+#, python-brace-format
+msgid ""
+"Could not embed attachment: no File record found for '{0}' (ID {1}). Check "
+"that the file exists and is attached to this document."
+msgstr ""
+"Anhang konnte nicht eingebettet werden: Kein Datei-Datensatz für '{0}' (ID "
+"{1}) gefunden. Prüfen Sie bitte, ob die Datei existiert und an dieses "
+"Dokument angehängt ist."
+
+#: eu_einvoice/european_e_invoice/viewer.py:141
+msgid "Could not render e-invoice visualization. See Error Log for details."
+msgstr "E-Rechnung konnte nicht visualisiert werden. Details im Fehlerlog."
+
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:238
 msgid "Could not validate E Invoice schematron. See Error Log for details."
 msgstr "E-Rechnung konnte nicht validiert werden. Details im Fehlerlog."
 
@@ -319,11 +245,12 @@ msgstr "Lieferanten-Adresse erstellen"
 
 #. Label of the vat_exemption_reason_text (Small Text) field in DocType 'E
 #. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:105
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:102
 msgid "Default VAT exemption reason"
 msgstr "Standard-Befreiungsgrund für Umsatzsteuer"
 
-#: eu_einvoice/european_e_invoice/custom/sales_invoice.js:15
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.js:52
+#: eu_einvoice/european_e_invoice/custom/sales_invoice.js:32
 msgid "Download eInvoice"
 msgstr "E-Rechnung herunterladen"
 
@@ -337,28 +264,32 @@ msgstr "Fällig"
 msgid "Due Payable"
 msgstr "Fälliger Betrag"
 
+#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:54
+msgid "Duplicate attachment filename"
+msgstr "Doppelter Dateiname im Anhang"
+
 #. Name of a DocType
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_error_solution/e_invoice_error_solution.json:34
-msgid "E Invoice Error Solution"
-msgstr "E-Rechnungs-Fehlerlösung"
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_attachment_row/e_invoice_attachment_row.json:47
+msgid "E Invoice Attachment Row"
+msgstr "E-Rechnungs-Anhangszeile"
 
 #. Name of a DocType
 #. Label of a Workspace Sidebar Item
-#: eu_einvoice/custom_fields.py:19
+#: eu_einvoice/custom_fields.py:29
 #: eu_einvoice/european_e_invoice/custom/purchase_order.js:5
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:558
 #: eu_einvoice/workspace_sidebar/e_invoicing.json:15
 msgid "E Invoice Import"
 msgstr "E-Rechnungs-Import"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:813
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:836
 #, python-brace-format
 msgid "E Invoice Import {0} does not exist"
 msgstr "E-Rechnungs-Import {0} existiert nicht"
 
 #. Label of the e_invoice_is_correct (Check) field in DocType 'E Invoice
 #. Import'
-#: eu_einvoice/custom_fields.py:165
+#: eu_einvoice/custom_fields.py:216
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:342
 msgid "E Invoice Is Correct"
 msgstr "E-Rechnung ist korrekt"
@@ -373,13 +304,13 @@ msgstr "E-Rechnungs-Position"
 msgid "E Invoice Payment Term"
 msgstr "E-Rechnungs-Zahlungsbedingung"
 
-#: eu_einvoice/custom_fields.py:48 eu_einvoice/custom_fields.py:147
+#: eu_einvoice/custom_fields.py:67 eu_einvoice/custom_fields.py:186
 msgid "E Invoice Profile"
 msgstr "E-Rechnungs-Profil"
 
 #. Name of a DocType
 #. Label of a Workspace Sidebar Item
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:127
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:112
 #: eu_einvoice/workspace_sidebar/e_invoicing.json:71
 msgid "E Invoice Settings"
 msgstr "E-Rechnungs-Einstellungen"
@@ -389,16 +320,16 @@ msgstr "E-Rechnungs-Einstellungen"
 msgid "E Invoice Trade Tax"
 msgstr "E-Rechnungs-Steuer"
 
-#: eu_einvoice/european_e_invoice/einvoice.py:1091
+#: eu_einvoice/european_e_invoice/einvoice.py:1116
 msgid "E Invoice XML file name pattern failed"
 msgstr "Namensmuster für E-Rechnungs-XML-Datei fehlgeschlagen"
 
-#: eu_einvoice/european_e_invoice/einvoice.py:736
+#: eu_einvoice/european_e_invoice/einvoice.py:761
 msgid "E Invoice is not correct"
 msgstr "E-Rechnung ist nicht korrekt"
 
-#: eu_einvoice/custom_fields.py:36 eu_einvoice/custom_fields.py:72
-#: eu_einvoice/custom_fields.py:94 eu_einvoice/custom_fields.py:134
+#: eu_einvoice/custom_fields.py:55 eu_einvoice/custom_fields.py:91
+#: eu_einvoice/custom_fields.py:113 eu_einvoice/custom_fields.py:197
 msgid "E Invoicing"
 msgstr "E-Rechnung"
 
@@ -407,6 +338,10 @@ msgstr "E-Rechnung"
 msgid "E-Invoice"
 msgstr "E-Rechnung"
 
+#: eu_einvoice/public/js/viewer.js:36
+msgid "E-Invoice Viewer"
+msgstr "E-Rechnung-Viewer"
+
 #. Label of a Desktop Icon
 #. Title of a Workspace Sidebar
 #: eu_einvoice/desktop_icon/e_invoicing.json:10
@@ -414,44 +349,49 @@ msgstr "E-Rechnung"
 msgid "E-Invoicing"
 msgstr "E-Rechnungen"
 
-#: eu_einvoice/european_e_invoice/einvoice.py:86
+#: eu_einvoice/european_e_invoice/einvoice.py:90
 #, python-brace-format
 msgid "E-invoices are not supported for {0}"
 msgstr "E-Rechnungen werden für {0} nicht unterstützt"
 
-#: eu_einvoice/custom_fields.py:63 eu_einvoice/custom_fields.py:85
-#: eu_einvoice/custom_fields.py:107
+#: eu_einvoice/custom_fields.py:82 eu_einvoice/custom_fields.py:104
+#: eu_einvoice/custom_fields.py:126
 msgid "Electronic Address"
 msgstr "Elektronische Adresse"
 
-#: eu_einvoice/custom_fields.py:56 eu_einvoice/custom_fields.py:78
-#: eu_einvoice/custom_fields.py:100
+#: eu_einvoice/custom_fields.py:75 eu_einvoice/custom_fields.py:97
+#: eu_einvoice/custom_fields.py:119
 msgid "Electronic Address Scheme"
 msgstr "Schema der elektronischen Adresse"
 
-#: eu_einvoice/custom_fields.py:157
-msgid "Embedded Document"
-msgstr "Eingebettetes Dokument"
+#: eu_einvoice/custom_fields.py:164
+msgid "Embedded Documents"
+msgstr "Eingebettete Dokumente"
 
-#. Label of the error_code (Data) field in DocType 'E Invoice Error Solution'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_error_solution/e_invoice_error_solution.json:17
-msgid "Error Code"
-msgstr "Fehlercode"
+#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:157
+#, python-brace-format
+msgid ""
+"Embedded Documents {0} contain identical file content. Consider removing "
+"duplicate rows."
+msgstr ""
+"Eingebettete Dokumente {0} enthalten identischen Dateiinhalt. Erwägen Sie, "
+"doppelte Zeilen zu entfernen."
 
-#. Label of the section_break_solutions (Section Break) field in DocType 'E
-#. Invoice Settings'
-#. Label of the e_invoice_error_solutions (Table) field in DocType 'E Invoice
-#. Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:110
-msgid "Error Solutions"
-msgstr "Fehlerlösungen"
+#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:45
+#, python-brace-format
+msgid ""
+"Embedded Documents {0} use the same filename. Each annex must have a unique "
+"filename."
+msgstr ""
+"Eingebettete Dokumente {0} verwenden denselben Dateinamen. Jeder Anhang muss "
+"einen eindeutigen Dateinamen haben."
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.py:69
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.py:64
 #, python-brace-format
 msgid "Field '{0}' does not exist on Sales Invoice doctype"
 msgstr "Feld '{0}' existiert nicht im DocType 'Sales Invoice'"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.py:77
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.py:72
 #, python-brace-format
 msgid "Field '{0}' must be of type 'Attach'. Current type: {1}"
 msgstr "Feld '{0}' muss vom Typ 'Anhängen' sein. Aktueller Typ: {1}"
@@ -462,20 +402,24 @@ msgstr "Feld '{0}' muss vom Typ 'Anhängen' sein. Aktueller Typ: {1}"
 msgid "File Section"
 msgstr "Datei-Abschnitt"
 
-#: eu_einvoice/public/js/validation_nav.js:217
-msgid "How to fix the validation errors"
-msgstr "So beheben Sie die Validierungsfehler"
+#: eu_einvoice/european_e_invoice/viewer.py:157
+msgid "File has no content."
+msgstr "Datei hat keinen Inhalt."
+
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:594
+msgid "File not found."
+msgstr "Datei nicht gefunden."
 
 #. Description of the 'Default VAT exemption reason' (Small Text) field in
 #. DocType 'E Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:102
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:99
 msgid ""
 "If set, written to BT-120 (<code>ram:ExemptionReason</code>) on VAT "
 "breakdowns where an exemption reason code is emitted. Left unset in the XML "
 "when empty."
 msgstr ""
-"Wenn ausgefüllt, wird der Text als BT-120 (<code>ram:ExemptionReason</code>)"
-" in der Steueraufschlüsselung geschrieben, sobald ein Befreiungsgrundcode "
+"Wenn ausgefüllt, wird der Text als BT-120 (<code>ram:ExemptionReason</code>) "
+"in der Steueraufschlüsselung geschrieben, sobald ein Befreiungsgrundcode "
 "ausgegeben wird. Bleibt das Feld leer, wird BT-120 im XML nicht gesetzt."
 
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.js:8
@@ -491,17 +435,30 @@ msgstr ""
 msgid "Importing Code Lists"
 msgstr "Code-Listen werden importiert"
 
+#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:72
+msgid "Invalid attachment file"
+msgstr "Ungültige Anhangsdatei"
+
 #. Label of the id (Data) field in DocType 'E Invoice Import'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:255
 msgid "Invoice ID"
 msgstr "Rechnungs-ID"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:625
+#. Label of the sales_invoice_number_field (Autocomplete) field in DocType 'E
+#. Invoice Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:81
+msgid "Invoice Number Field"
+msgstr "Feld für die Rechnungsnummer"
+
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:648
 #, python-brace-format
 msgid "Invoice line {0} has zero quantity but a non-zero amount."
 msgstr ""
-"Rechnungsposition {0} hat die Menge 0, aber einen von 0 verschiedenen "
-"Betrag."
+"Rechnungsposition {0} hat die Menge 0, aber einen von 0 verschiedenen Betrag."
+
+#: eu_einvoice/custom_fields.py:19
+msgid "Is E-Invoice"
+msgstr "Ist E-Rechnung"
 
 #. Label of the line_total (Currency) field in DocType 'E Invoice Import'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:404
@@ -519,35 +476,33 @@ msgstr "Mit {0} verknüpfen"
 msgid "Monetary Summation"
 msgstr "Gesamtbeträge"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:596
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:608
 msgid ""
-"No machine-readable data was found in the PDF file. You can create a regular"
-" Purchase Invoice manually instead."
+"No machine-readable data was found in the PDF file. You can create a regular "
+"Purchase Invoice manually instead."
 msgstr ""
 "In der PDF-Datei wurden keine maschinenlesbaren Daten gefunden. Sie können "
 "stattdessen eine reguläre Eingangsrechnung manuell erstellen."
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:598
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:610
 msgid "Not an E-Invoice"
 msgstr "Keine E-Rechnung"
 
 #. Description of the 'Auto-attach XML File' (Check) field in DocType 'E
 #. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:69
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:66
 msgid "On submit, only for E Invoice Profile \"XRECHNUNG\""
 msgstr "Nur bei E-Rechnungs-Profil \"XRECHNUNG\" beim Buchen"
 
-#. Description of the 'Error Solutions' (Table) field in DocType 'E Invoice
-#. Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:113
+#. Description of the 'Display Name' (Data) field in DocType 'E Invoice
+#. Attachment Row'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_attachment_row/e_invoice_attachment_row.json:23
 msgid ""
-"Optional help shown on <b>Sales Invoice</b> when a Schematron rule ID or "
-"text fragment matches <i>Validation Errors</i>. Use whole tokens (e.g. BR-"
-"DE-15) so BR-DE-1 does not match BR-DE-15."
+"Optional label for print formats only. CII/XML embed uses File Name, not this"
+" field."
 msgstr ""
-"Optionale Hilfe auf der <b>Ausgangsrechnung</b>, wenn eine Schematron-Regel-"
-"ID oder ein Textfragment zu den <i>Validierungsfehlern</i> passt. Verwenden "
-"Sie ganze Tokens (z. B. BR-DE-15), damit BR-DE-1 nicht auf BR-DE-15 passt."
+"Optionale Bezeichnung nur für Druckformate. Die CII/XML-Einbettung verwendet "
+"den Dateinamen, nicht dieses Feld."
 
 #. Label of the partial_amount (Currency) field in DocType 'E Invoice Payment
 #. Term'
@@ -557,7 +512,7 @@ msgstr "Teilbetrag"
 
 #. Description of the 'Auto Name Format for XML File' (Data) field in DocType
 #. 'E Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:91
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:88
 #, python-brace-format
 msgid ""
 "Pattern for the <b>file name</b> of the XML.  <b>.xml</b> is appended automatically. Leave <b>empty</b> to use the document <b>name</b> (Sales Invoice ID). In case of an error, the document <b>name</b> is used as fallback.\n"
@@ -572,19 +527,24 @@ msgstr ""
 msgid "Payment Means"
 msgstr "Zahlungsmittel"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:124
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:125
 msgid "Please create or select a supplier before submitting"
 msgstr "Bitte vor dem Buchen einen Lieferanten auswählen oder erstellen."
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:130
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:131
 msgid "Please map all invoice lines to an item before submitting"
 msgstr "Bitte vor dem Buchen alle Positionen einem Artikel zuordnen."
 
-#: eu_einvoice/european_e_invoice/custom/sales_invoice.js:7
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.js:6
+#: eu_einvoice/european_e_invoice/custom/sales_invoice.js:24
 msgid "Please note the validation errors of the e-invoice."
 msgstr "Bitte beachten Sie die Validierungsfehler der E-Rechnung."
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:127
+#: eu_einvoice/european_e_invoice/custom/sales_invoice.js:73
+msgid "Please save the Sales Invoice before attaching files."
+msgstr "Bitte speichern Sie die Ausgangsrechnung, bevor Sie Dateien anhängen."
+
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:128
 msgid "Please select a company before submitting"
 msgstr "Bitte vor dem Buchen ein Unternehmen auswählen."
 
@@ -599,7 +559,7 @@ msgstr "Produktbeschreibung"
 msgid "Product Name"
 msgstr "Produktname"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:807
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:830
 #, python-brace-format
 msgid "Purchase Invoice {0} is already linked to E Invoice Import {1}"
 msgstr "Eingangsrechnung {0} ist bereits mit E-Rechnungs-Import {1} verknüpft"
@@ -615,18 +575,21 @@ msgstr "Bestellposition"
 msgid "Rate Applicable Percent"
 msgstr "Anwendbarer Prozentsatz"
 
-#. Label of the sales_invoice_number_field (Autocomplete) field in DocType 'E
-#. Invoice Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:84
-msgid "Sales Invoice Number Field"
-msgstr "Rechnungsnummer-Feld"
+#: eu_einvoice/public/js/viewer.js:24
+msgid "Rendering e-invoice…"
+msgstr "E-Rechnung wird visualisiert…"
 
-#. Description of the 'Error Code' (Data) field in DocType 'E Invoice Error
-#. Solution'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_error_solution/e_invoice_error_solution.json:13
-msgid "Schematron rule ID or text fragment, e.g. BR-DE-15 or Buyer reference"
-msgstr ""
-"Schematron-Regel-ID oder Textfragment, z. B. BR-DE-15 oder Buyer reference"
+#: eu_einvoice/european_e_invoice/custom/sales_invoice.js:72
+msgid "Save required"
+msgstr "Speichern erforderlich"
+
+#: eu_einvoice/custom_fields.py:44
+msgid "Self-billed Invoice"
+msgstr "Gutschriftverfahren"
+
+#: eu_einvoice/custom_fields.py:133
+msgid "Self-billing E Invoice Profile"
+msgstr "E-Rechnungs-Profil für Gutschriften"
 
 #. Label of the seller_tab (Tab Break) field in DocType 'E Invoice Import'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:484
@@ -692,6 +655,20 @@ msgstr "Verkäufer-Produkt-ID"
 msgid "Seller Tax ID"
 msgstr "Verkäufer-Steuer-ID"
 
+#: eu_einvoice/custom_fields.py:23
+msgid "Set once when the file is uploaded."
+msgstr "Wird beim Hochladen einmalig gesetzt."
+
+#: eu_einvoice/custom_fields.py:138
+msgid ""
+"Set this if we issue the invoices for this supplier (self-billing). Selecting"
+" this supplier in a Purchase Invoice marks it as self-billed with this "
+"profile."
+msgstr ""
+"Setzen Sie dies, wenn wir die Rechnungen für diesen Lieferanten ausstellen "
+"(Gutschriftverfahren). Bei Auswahl dieses Lieferanten in einer "
+"Eingangsrechnung wird diese mit diesem Profil als Gutschrift gekennzeichnet."
+
 #. Label of the settlement_tab (Tab Break) field in DocType 'E Invoice Import'
 #. Label of the settlement_section (Section Break) field in DocType 'E Invoice
 #. Item'
@@ -700,77 +677,88 @@ msgstr "Verkäufer-Steuer-ID"
 msgid "Settlement"
 msgstr "Ausgleich"
 
-#. Label of the solution (Text Editor) field in DocType 'E Invoice Error
-#. Solution'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_error_solution/e_invoice_error_solution.json:24
-msgid "Solution"
-msgstr "Lösung"
-
-#: eu_einvoice/public/js/validation_nav.js:210
-#, python-brace-format
-msgid ""
-"Some of these errors might be follow-up errors of others. If you are unsure,"
-" fix the first error, save the invoice and check how the errors have "
-"changed. If an error is not listed, ask your system administrator to "
-"contribute to the project and extend the error library on {0}."
-msgstr ""
-"Einige dieser Fehler können Folgefehler anderer sein. Wenn Sie unsicher "
-"sind, beheben Sie den ersten Fehler, speichern Sie die Rechnung und prüfen "
-"Sie, wie sich die Fehler geändert haben. Wenn ein Fehler nicht aufgeführt "
-"ist, bitten Sie Ihren Systemadministrator, zum Projekt beizutragen und die "
-"Fehlerbibliothek auf {0} zu erweitern."
-
-#: eu_einvoice/custom_fields.py:28
+#: eu_einvoice/custom_fields.py:38
 msgid "Supplier Invoice File"
 msgstr "Lieferantenrechnungsdatei"
+
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:262
+#, python-brace-format
+msgid ""
+"Supplier {0} has no default bank account with an IBAN, so the e-invoice has "
+"no payee account."
+msgstr ""
+"Lieferant {0} hat kein Standard-Bankkonto mit IBAN, daher enthält die "
+"E-Rechnung kein Empfängerkonto."
+
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:237
+#, python-brace-format
+msgid ""
+"Supplier {0} is an internal supplier. Inter-company invoices are usually not "
+"self-billed."
+msgstr ""
+"Lieferant {0} ist ein interner Lieferant. Rechnungen zwischen eigenen "
+"Unternehmen werden normalerweise nicht per Gutschrift abgerechnet."
 
 #. Label of the tax_basis_total (Currency) field in DocType 'E Invoice Import'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:411
 msgid "Tax Basis Total"
 msgstr "Steuerbasis gesamt"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:606
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:618
 #, python-brace-format
 msgid ""
-"The format of the uploaded file ({0}) is not supported for E-Invoices. "
-"Please upload a valid E-Invoice file or create a regular Purchase Invoice "
-"manually instead."
+"The format of the uploaded file ({0}) is not supported for E-Invoices. Please"
+" upload a valid E-Invoice file or create a regular Purchase Invoice manually "
+"instead."
 msgstr ""
 "Das Format der hochgeladenen Datei ({0}) wird für E-Rechnungen nicht "
 "unterstützt. Bitte laden Sie eine gültige E-Rechnungsdatei hoch oder "
 "erstellen Sie stattdessen eine reguläre Eingangsrechnung manuell."
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:576
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:577
 msgid ""
-"The uploaded file contains a document type definition (DOCTYPE). This is not"
-" allowed."
+"The uploaded file contains a document type definition (DOCTYPE). This is not "
+"allowed."
 msgstr ""
-"Die hochgeladene Datei enthält eine Dokumenttyp-Definition (DOCTYPE). Dies "
-"ist nicht zulässig."
+"Die hochgeladene Datei enthält eine Dokumenttypdefinition (DOCTYPE). Dies ist"
+" nicht erlaubt."
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:572
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:573
 msgid "The uploaded file does not contain valid XML data."
 msgstr "Die hochgeladene Datei enthält keine gültige XML-Daten."
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:179
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:180
 msgid ""
 "The uploaded file is not a Cross-Industry-Invoice (CII). Please upload a "
-"valid CII or ZUGFeRD e-invoice, or create a regular Purchase Invoice "
-"manually instead."
+"valid CII or ZUGFeRD e-invoice, or create a regular Purchase Invoice manually"
+" instead."
 msgstr ""
 "Die hochgeladene Datei ist keine Cross-Industry-Invoice (CII). Bitte laden "
 "Sie eine gültige CII- oder ZUGFeRD-E-Rechnung hoch, oder erstellen Sie "
 "stattdessen manuell eine Eingangsrechnung."
+
+#: eu_einvoice/european_e_invoice/viewer.py:136
+msgid "This e-invoice is too large to be visualized."
+msgstr "Diese E-Rechnung ist zu groß, um visualisiert werden zu können."
+
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:230
+#, python-brace-format
+msgid ""
+"This invoice is linked to the supplier's e-invoice {0}. A self-billed invoice"
+" would bill the same supply twice."
+msgstr ""
+"Diese Rechnung ist mit der E-Rechnung {0} des Lieferanten verknüpft. Eine "
+"Gutschrift würde dieselbe Leistung doppelt abrechnen."
 
 #. Label of the total_prepaid (Currency) field in DocType 'E Invoice Import'
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:436
 msgid "Total Prepaid"
 msgstr "Vorausbezahlt"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:167
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:168
 msgid ""
-"UBL invoices are not supported. Please upload a CII or ZUGFeRD e-invoice, or"
-" create a regular Purchase Invoice manually instead."
+"UBL invoices are not supported. Please upload a CII or ZUGFeRD e-invoice, or "
+"create a regular Purchase Invoice manually instead."
 msgstr ""
 "UBL-Rechnungen werden nicht unterstützt. Bitte laden Sie eine CII- oder "
 "ZUGFeRD-E-Rechnung hoch, oder erstellen Sie stattdessen manuell eine "
@@ -781,12 +769,16 @@ msgstr ""
 msgid "Unit Code"
 msgstr "Einheits-Code"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:169
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:181
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:170
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:182
 msgid "Unsupported e-invoice format"
 msgstr "Nicht unterstütztes E-Rechnungsformat"
 
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:608
+#: eu_einvoice/european_e_invoice/viewer.py:138
+msgid "Unsupported e-invoice format for visualization."
+msgstr "Nicht unterstütztes E-Rechnungsformat für Visualisierung."
+
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.py:620
 msgid "Unsupported file format"
 msgstr "Nicht unterstütztes Dateiformat"
 
@@ -799,10 +791,9 @@ msgstr ""
 "Laden Sie die von Ihrem Lieferanten bereitgestellte <code>.xml</code>- oder "
 "<code>.pdf</code>-Datei hoch."
 
-#. Label of the section_break_bt120 (Section Break) field in DocType 'E
-#. Invoice
+#. Label of the section_break_bt120 (Section Break) field in DocType 'E Invoice
 #. Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:99
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:96
 msgid "VAT exemption (e-invoice)"
 msgstr "Umsatzsteuerbefreiung (E-Rechnung)"
 
@@ -811,6 +802,296 @@ msgstr "Umsatzsteuerbefreiung (E-Rechnung)"
 #: eu_einvoice/european_e_invoice/doctype/e_invoice_trade_tax/e_invoice_trade_tax.json:42
 msgid "VAT exemption reason"
 msgstr "Grund für Umsatzsteuerbefreiung"
+
+#. Label of the validate_sales_invoice_on_save (Check) field in DocType 'E
+#. Invoice Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:27
+msgid "Validate Invoice on Save"
+msgstr "Rechnung beim Speichern validieren"
+
+#. Label of the validate_sales_invoice_on_submit (Check) field in DocType 'E
+#. Invoice Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:33
+msgid "Validate Invoice on Submit"
+msgstr "Rechnung beim Buchen validieren"
+
+#. Label of the validation_details_section (Section Break) field in DocType 'E
+#. Invoice Import'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:332
+msgid "Validation Details"
+msgstr "Validierungsdetails"
+
+#. Label of the validation_errors (Text) field in DocType 'E Invoice Import'
+#: eu_einvoice/custom_fields.py:226
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:325
+msgid "Validation Errors"
+msgstr "Validierungsfehler"
+
+#. Label of the validation_warnings (Text) field in DocType 'E Invoice Import'
+#: eu_einvoice/custom_fields.py:236
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:465
+msgid "Validation Warnings"
+msgstr "Validierungswarnungen"
+
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.js:60
+#: eu_einvoice/european_e_invoice/custom/sales_invoice.js:41
+#: eu_einvoice/public/js/viewer.js:88
+msgid "View e-Invoice"
+msgstr "E-Rechnung ansehen"
+
+#. Option for the 'Action on Validation Error during Save' (Select) field in
+#. DocType 'E Invoice Settings'
+#. Option for the 'Action on Validation Error during Submit' (Select) field in
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:49
+msgid "Warning Message"
+msgstr "Warnung"
+
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:247
+#, python-brace-format
+msgid ""
+"With VAT category {0}, the e-invoice states no VAT, so the taxes and charges "
+"must add up to zero."
+msgstr ""
+"Mit der Steuerkategorie {0} weist die E-Rechnung keine Umsatzsteuer aus, "
+"daher müssen sich die Steuern und Abgaben zu null addieren."
+
+#. Label of the section_break_yldr (Section Break) field in DocType 'E Invoice
+#. Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:62
+msgid "XML Settings"
+msgstr "XML-Einstellungen"
+
+#: eu_einvoice/european_e_invoice/viewer.py:134
+msgid "XML with a DOCTYPE declaration cannot be visualized."
+msgstr ""
+"E-Rechnung mit einer Dokumenttypdefinition (DOCTYPE) kann nicht visualisiert "
+"werden."
+
+#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:44
+#, python-brace-format
+msgid "row #{0}"
+msgstr "Zeile #{0}"
+
+#: eu_einvoice/european_e_invoice/custom/sales_invoice_attachments.py:154
+#, python-brace-format
+msgid "row #{0} ({1})"
+msgstr "Zeile #{0} ({1})"
+
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:222
+#, python-brace-format
+msgid "{0} must be one of {1}."
+msgstr "{0} muss einer der folgenden Werte sein: {1}."
+
+#: eu_einvoice/european_e_invoice/einvoice.py:725
+#, python-brace-format
+msgid "{0} row #{1}: Discount Date should be after Posting Date"
+msgstr "{0} Zeile {1}: Rabatt-Datum sollte nach Buchungsdatum liegen"
+
+#: eu_einvoice/european_e_invoice/einvoice.py:715
+#, python-brace-format
+msgid ""
+"{0} row #{1}: The charge type 'Actual' is only supported in the eInvoice "
+"profiles 'EXTENDED' and 'XRECHNUNG'."
+msgstr ""
+"Die Gebührenart 'Tatsächlich' wird nur in den E-Rechnungs-Profilen 'EXTENDED'"
+" und 'XRECHNUNG' unterstützt."
+
+#: eu_einvoice/european_e_invoice/custom/purchase_invoice.py:254
+#, python-brace-format
+msgid "{0} row #{1}: The e-invoice will not be valid with deducted taxes."
+msgstr ""
+"{0} Zeile #{1}: Mit abgezogenen Steuern ist die E-Rechnung nicht gültig."
+
+#: eu_einvoice/european_e_invoice/einvoice.py:702
+#, python-brace-format
+msgid "{0} row #{1}: Type '{2}' is not supported in e-invoice"
+msgstr "{0} Zeile #{1}: Typ '{2}' wird in der E-Rechnung nicht unterstützt"
+
+#: eu_einvoice/european_e_invoice/einvoice.py:737
+#, python-brace-format
+msgid "{0}: Only one mode of payment will be considered in the e-invoice."
+msgstr "{0}: Nur eine Zahlungsart wird in der E-Rechnung berücksichtigt."
+
+#: eu_einvoice/european_e_invoice/error_solutions.py:42
+msgid ""
+"<p>The <em>Buyer Reference</em> is missing.</p><ul><li>Enter the <em>Buyer "
+"Reference</em> in this <strong>Sales Invoice</strong>. Public authorities "
+"provide their Leitweg-ID for this; other customers can provide e.g. an order "
+"number or the name of their contact person.</li><li>Tip: press Ctrl+J to jump"
+" to a field by its label.</li><li>Also enter it in the tab <em>E "
+"Invoicing</em> of the <strong>Customer</strong>, so it is copied into new "
+"invoices automatically.</li></ul>"
+msgstr ""
+"<p>Die <em>Käufer-Referenz</em> fehlt.</p><ul><li>Tragen Sie die <em>Käufer-"
+"Referenz</em> in dieser <strong>Ausgangsrechnung</strong> ein. Öffentliche "
+"Auftraggeber stellen hierfür ihre Leitweg-ID bereit; andere Kunden können z. "
+"B. eine Bestellnummer oder den Namen ihrer Kontaktperson "
+"angeben.</li><li>Tipp: Drücken Sie Strg+J, um zu einem Feld über dessen "
+"Bezeichnung zu springen.</li><li>Tragen Sie sie außerdem im Tab "
+"<em>E-Rechnung</em> des <strong>Kunden</strong> ein, damit sie automatisch in"
+" neue Rechnungen übernommen wird.</li></ul>"
+
+#: eu_einvoice/european_e_invoice/error_solutions.py:54
+msgid ""
+"<p>The buyer needs at least one seller identifier: Seller identifier (BT-29),"
+" Seller legal registration identifier (BT-30), and/or Seller VAT identifier "
+"(BT-31).</p><ul><li>Set <em>Company Tax ID</em> on this <strong>Sales "
+"Invoice</strong> (or on the <strong>Company</strong>) so the Seller VAT "
+"identifier (BT-31) is present.</li><li>If BT-31 is omitted (for example VAT "
+"category \"O\"), add a <em>Supplier Number</em> for this "
+"<strong>Company</strong> on the <strong>Customer</strong>, so the Seller "
+"identifier (BT-29) is present.</li></ul>"
+msgstr ""
+"<p>Der Käufer benötigt mindestens eine Verkäuferkennzeichnung: "
+"Verkäuferkennung (BT-29), rechtliche Registrierungskennung des Verkäufers "
+"(BT-30) und/oder USt-IdNr. des Verkäufers (BT-31).</p><ul><li>Setzen Sie die "
+"<em>Eigene Steuernummer</em> in dieser <strong>Ausgangsrechnung</strong> "
+"(oder im <strong>Unternehmen</strong>), damit die USt-IdNr. des Verkäufers "
+"(BT-31) vorhanden ist.</li><li>Wenn BT-31 weggelassen wird (z. B. bei "
+"Umsatzsteuerkategorie „O“), fügen Sie eine <em>Lieferantennummer</em> für "
+"dieses <strong>Unternehmen</strong> beim <strong>Kunden</strong> hinzu, damit"
+" die Verkäuferkennung (BT-29) vorhanden ist.</li></ul>"
+
+#: eu_einvoice/european_e_invoice/error_solutions.py:87
+msgid ""
+"<p>The buyer's electronic address is missing. In the tab <em>E Invoicing</em>"
+" of the <strong>Customer</strong>, set <em>Electronic Address Scheme</em> to "
+"'EM' (Electronic mail) and <em>Electronic Address</em> to the email address "
+"where the customer receives invoices. For public authorities, use the "
+"Leitweg-ID and the scheme they provide.</p><p>Alternatively, select a "
+"<em>Contact Person</em> with an email address in this <strong>Sales "
+"Invoice</strong>.</p>"
+msgstr ""
+"<p>Die elektronische Adresse des Käufers fehlt. Setzen Sie im Tab "
+"<em>E-Rechnung</em> des <strong>Kunden</strong> das <em>Schema der "
+"elektronischen Adresse</em> auf „EM“ (Electronic mail) und die "
+"<em>Elektronische Adresse</em> auf die E-Mail-Adresse, an der der Kunde "
+"Rechnungen empfängt. Für öffentliche Auftraggeber verwenden Sie die Leitweg-"
+"ID und das von ihnen vorgegebene Schema.</p><p>Alternativ wählen Sie in "
+"dieser <strong>Ausgangsrechnung</strong> eine <em>Kontaktperson</em> mit "
+"E-Mail-Adresse.</p>"
+
+#: eu_einvoice/european_e_invoice/error_solutions.py:80
+msgid ""
+"<p>The email address of the <em>Company Contact Person</em> is missing or "
+"invalid. It must contain exactly one @ sign, no spaces, and at least two "
+"characters before and after the @.</p>"
+msgstr ""
+"<p>Die E-Mail-Adresse der <em>Kontaktperson des Unternehmens</em> fehlt oder "
+"ist ungültig. Sie muss genau ein @-Zeichen enthalten, keine Leerzeichen und "
+"mindestens zwei Zeichen vor und nach dem @.</p>"
+
+#: eu_einvoice/european_e_invoice/error_solutions.py:73
+msgid ""
+"<p>The seller contact email address is missing. Add a primary email address "
+"to the <strong>Contact</strong> selected as <em>Company Contact Person</em>, "
+"or select another <strong>Contact</strong> that has one.</p>"
+msgstr ""
+"<p>Die E-Mail-Adresse des Verkäuferkontakts fehlt. Fügen Sie dem als "
+"<em>Kontaktperson des Unternehmens</em> ausgewählten <strong>Kontakt</strong>"
+" eine primäre E-Mail-Adresse hinzu, oder wählen Sie einen anderen "
+"<strong>Kontakt</strong>, der eine hat.</p>"
+
+#: eu_einvoice/european_e_invoice/error_solutions.py:65
+msgid ""
+"<p>The seller contact is missing. Select a <em>Company Contact Person</em> in"
+" the section <em>Company Address</em> of this <strong>Sales Invoice</strong>."
+" The <strong>Contact</strong> needs a full name and an email "
+"address.</p><p>Tip: set a <em>Default Sales Contact</em> in the "
+"<strong>Company</strong>, so new invoices get it automatically.</p>"
+msgstr ""
+"<p>Der Verkäuferkontakt fehlt. Wählen Sie in dieser "
+"<strong>Ausgangsrechnung</strong> im Abschnitt <em>Anschrift des "
+"Unternehmens</em> eine <em>Kontaktperson des Unternehmens</em>. Der "
+"<strong>Kontakt</strong> benötigt einen vollständigen Namen und eine E-Mail-"
+"Adresse.</p><p>Tipp: Hinterlegen Sie im <strong>Unternehmen</strong> einen "
+"<em>Standard-Vertriebskontakt</em>, damit neue Rechnungen ihn automatisch "
+"erhalten.</p>"
+
+#: eu_einvoice/custom_fields.py:161
+msgid "Additional supporting document to be embedded in the e-invoice file."
+msgstr "Zusätzliches Dokument, das in die E-Rechnung eingebettet werden soll."
+
+#. Description of the 'Sales Invoice Number Field' (Autocomplete) field in
+#. DocType 'E Invoice Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:81
+msgid ""
+"Configure this if you are storing  custom invoice numbers in a field other "
+"than <code>name</code>."
+msgstr ""
+"Konfigurieren Sie dies, wenn Sie benutzerdefinierte Rechnungsnummern in einem"
+" anderen Feld als <code>name</code> speichern."
+
+#. Name of a DocType
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_error_solution/e_invoice_error_solution.json:34
+msgid "E Invoice Error Solution"
+msgstr "E-Rechnungs-Fehlerlösung"
+
+#: eu_einvoice/custom_fields.py:157
+msgid "Embedded Document"
+msgstr "Eingebettetes Dokument"
+
+#. Label of the error_code (Data) field in DocType 'E Invoice Error Solution'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_error_solution/e_invoice_error_solution.json:17
+msgid "Error Code"
+msgstr "Fehlercode"
+
+#. Label of the section_break_solutions (Section Break) field in DocType 'E
+#. Invoice Settings'
+#. Label of the e_invoice_error_solutions (Table) field in DocType 'E Invoice
+#. Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:110
+msgid "Error Solutions"
+msgstr "Fehlerlösungen"
+
+#: eu_einvoice/public/js/validation_nav.js:217
+msgid "How to fix the validation errors"
+msgstr "So beheben Sie die Validierungsfehler"
+
+#. Description of the 'Error Solutions' (Table) field in DocType 'E Invoice
+#. Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:113
+msgid ""
+"Optional help shown on <b>Sales Invoice</b> when a Schematron rule ID or text"
+" fragment matches <i>Validation Errors</i>. Use whole tokens (e.g. BR-DE-15) "
+"so BR-DE-1 does not match BR-DE-15."
+msgstr ""
+"Optionale Hilfe auf der <b>Ausgangsrechnung</b>, wenn eine Schematron-Regel-"
+"ID oder ein Textfragment zu den <i>Validierungsfehlern</i> passt. Verwenden "
+"Sie ganze Tokens (z. B. BR-DE-15), damit BR-DE-1 nicht auf BR-DE-15 passt."
+
+#. Label of the sales_invoice_number_field (Autocomplete) field in DocType 'E
+#. Invoice Settings'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:84
+msgid "Sales Invoice Number Field"
+msgstr "Rechnungsnummer-Feld"
+
+#. Description of the 'Error Code' (Data) field in DocType 'E Invoice Error
+#. Solution'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_error_solution/e_invoice_error_solution.json:13
+msgid "Schematron rule ID or text fragment, e.g. BR-DE-15 or Buyer reference"
+msgstr ""
+"Schematron-Regel-ID oder Textfragment, z. B. BR-DE-15 oder Buyer reference"
+
+#. Label of the solution (Text Editor) field in DocType 'E Invoice Error
+#. Solution'
+#: eu_einvoice/european_e_invoice/doctype/e_invoice_error_solution/e_invoice_error_solution.json:24
+msgid "Solution"
+msgstr "Lösung"
+
+#: eu_einvoice/public/js/validation_nav.js:210
+#, python-brace-format
+msgid ""
+"Some of these errors might be follow-up errors of others. If you are unsure, "
+"fix the first error, save the invoice and check how the errors have changed. "
+"If an error is not listed, ask your system administrator to contribute to the"
+" project and extend the error library on {0}."
+msgstr ""
+"Einige dieser Fehler können Folgefehler anderer sein. Wenn Sie unsicher sind,"
+" beheben Sie den ersten Fehler, speichern Sie die Rechnung und prüfen Sie, "
+"wie sich die Fehler geändert haben. Wenn ein Fehler nicht aufgeführt ist, "
+"bitten Sie Ihren Systemadministrator, zum Projekt beizutragen und die "
+"Fehlerbibliothek auf {0} zu erweitern."
 
 #. Label of the validate_sales_invoice_on_save (Check) field in DocType 'E
 #. Invoice Settings'
@@ -824,37 +1105,6 @@ msgstr "E-Rechnung beim Speichern validieren"
 msgid "Validate Sales Invoice on Submit"
 msgstr "E-Rechnung beim Buchen validieren"
 
-#. Label of the validation_details_section (Section Break) field in DocType 'E
-#. Invoice Import'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:332
-msgid "Validation Details"
-msgstr "Validierungsdetails"
-
-#. Label of the validation_errors (Text) field in DocType 'E Invoice Import'
-#: eu_einvoice/custom_fields.py:175
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:325
-msgid "Validation Errors"
-msgstr "Validierungsfehler"
-
-#. Label of the validation_warnings (Text) field in DocType 'E Invoice Import'
-#: eu_einvoice/custom_fields.py:185
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_import/e_invoice_import.json:465
-msgid "Validation Warnings"
-msgstr "Validierungswarnungen"
-
-#. Option for the 'Action on Validation Error during Save' (Select) field in
-#. DocType 'E Invoice Settings'
-#. Option for the 'Action on Validation Error during Submit' (Select) field in
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:52
-msgid "Warning Message"
-msgstr "Warnung"
-
-#. Label of the section_break_yldr (Section Break) field in DocType 'E Invoice
-#. Settings'
-#: eu_einvoice/european_e_invoice/doctype/e_invoice_settings/e_invoice_settings.json:65
-msgid "XML Settings"
-msgstr "XML-Einstellungen"
-
 #: eu_einvoice/business_term_hints.py:378
 msgid "our supplier number at the customer for this Company"
 msgstr "unsere Lieferantennummer beim Kunden für dieses Unternehmen"
@@ -863,30 +1113,6 @@ msgstr "unsere Lieferantennummer beim Kunden für dieses Unternehmen"
 #, python-brace-format
 msgid "{0} - {1}"
 msgstr "{0} - {1}"
-
-#: eu_einvoice/european_e_invoice/einvoice.py:696
-#, python-brace-format
-msgid "{0} row #{1}: Discount Date should be after Posting Date"
-msgstr "{0} Zeile {1}: Rabatt-Datum sollte nach Buchungsdatum liegen"
-
-#: eu_einvoice/european_e_invoice/einvoice.py:686
-#, python-brace-format
-msgid ""
-"{0} row #{1}: The charge type 'Actual' is only supported in the eInvoice "
-"profiles 'EXTENDED' and 'XRECHNUNG'."
-msgstr ""
-"Die Gebührenart 'Tatsächlich' wird nur in den E-Rechnungs-Profilen "
-"'EXTENDED' und 'XRECHNUNG' unterstützt."
-
-#: eu_einvoice/european_e_invoice/einvoice.py:673
-#, python-brace-format
-msgid "{0} row #{1}: Type '{2}' is not supported in e-invoice"
-msgstr "{0} Zeile #{1}: Typ '{2}' wird in der E-Rechnung nicht unterstützt"
-
-#: eu_einvoice/european_e_invoice/einvoice.py:708
-#, python-brace-format
-msgid "{0}: Only one mode of payment will be considered in the e-invoice."
-msgstr "{0}: Nur eine Zahlungsart wird in der E-Rechnung berücksichtigt."
 
 #: eu_einvoice/business_term_hints.py:384
 #, python-brace-format

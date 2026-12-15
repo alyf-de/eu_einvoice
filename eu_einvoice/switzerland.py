@@ -1,8 +1,16 @@
 import re
 
+# Language variants of the VAT suffix: German, French, Italian
+SWISS_VAT_SUFFIXES = ("MWST", "TVA", "IVA")
+
 
 def normalize_swiss_vat_id(vat_id: str) -> str:
-	return vat_id.strip().replace(" ", "").replace("-", "").replace(".", "")[:12].upper()
+	normalized = vat_id.strip().replace(" ", "").replace("-", "").replace(".", "").upper()
+	for suffix in SWISS_VAT_SUFFIXES:
+		if normalized.endswith(suffix):
+			return normalized.removesuffix(suffix)
+
+	return normalized
 
 
 def is_valid_swiss_vat_id(vat_id: str) -> bool:

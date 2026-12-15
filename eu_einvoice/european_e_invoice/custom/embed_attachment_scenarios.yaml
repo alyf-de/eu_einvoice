@@ -1,0 +1,48 @@
+# Unit-test scenarios for EInvoiceGenerator._embed_attachments().
+# Profile gating lives in create_einvoice — not tested here.
+
+- id: empty_field
+  field_url: ""
+  expect:
+    reference_count: 0
+
+- id: local_file_916
+  field_url: /files/annex.png
+  mock_file:
+    name: F-LOCAL
+    file_url: /files/annex.png
+    is_remote: false
+    content_bytes_b64: iVBORw0KGgoA=
+  expect:
+    reference_count: 1
+    type_code: "916"
+    issuer_assigned_id: F-LOCAL
+    has_attached_object: true
+    filename: annex.png
+    mime_type: image/png
+
+- id: remote_file_uri
+  field_url: https://example.com/annex.pdf
+  mock_file:
+    name: F-REMOTE
+    file_url: https://example.com/annex.pdf
+    is_remote: true
+  expect:
+    reference_count: 1
+    type_code: "916"
+    issuer_assigned_id: F-REMOTE
+    has_attached_object: false
+    uri_id: https://example.com/annex.pdf
+
+- id: remote_api_method_uri
+  field_url: /api/method/frappe.utils.print_format.download_pdf
+  mock_file:
+    name: F-API-REMOTE
+    file_url: /api/method/frappe.utils.print_format.download_pdf
+    is_remote: true
+  expect:
+    reference_count: 1
+    type_code: "916"
+    issuer_assigned_id: F-API-REMOTE
+    has_attached_object: false
+    uri_id: /api/method/frappe.utils.print_format.download_pdf
