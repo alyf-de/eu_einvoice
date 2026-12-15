@@ -70,3 +70,12 @@ eInvoice validation can be time-consuming. Use **E Invoice Settings** to configu
   - *Error Message*: Block save/submit and show errors
 
 If you use a separate field for the invoice number, configure the field name in **E Invoice Settings** -> _Invoice Number Field_. It applies to every invoice type that has this field, for example also to self-billed **Purchase Invoices** with a custom field of the same name. Otherwise the document name is used.
+
+### Error Solutions
+
+Under **E Invoice Settings** → *Error Solutions*, add rows for frequent Schematron rules. Each row has:
+
+- *Error Code*: a whole-token match in *Validation Errors* (for example "BR-DE-15" or "Buyer reference"). "BR-DE-1" does not match "[BR-DE-15]".
+- *Solution*: help text shown on the **Sales Invoice** when that token appears. Default texts are stored in English and translated via `.po` or **Translation**; after you edit a row in settings, that row is shown as written.
+
+Identical solution texts for related codes are shown once, with all matching codes listed together. A few common rules (for example "BR-DE-15", "BR-CO-26", "BR-DE-5") are seeded on install and on migrate. Existing rows for the same *Error Code* (including your own edits) are left unchanged; later app releases only append solutions for new codes.

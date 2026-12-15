@@ -10,6 +10,7 @@ from frappe import _
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
 from .custom_fields import get_custom_fields
+from .european_e_invoice.error_solutions import seed_default_error_solutions
 
 CODELIST_DIR = Path(__file__).parent / "codelist"
 # All EN 16931 genericode files published by the EU share this ColumnSet.
@@ -19,6 +20,8 @@ CODELIST_COLUMNS = {"code": "Code", "title": "Name", "description": "Remark"}
 def after_install():
 	make_custom_fields()
 	import_code_lists()
+	# Patches are marked completed on install without running; seed here too.
+	seed_default_error_solutions()
 
 
 def make_custom_fields():
