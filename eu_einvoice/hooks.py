@@ -152,6 +152,7 @@ after_install = "eu_einvoice.install.after_install"
 
 doc_events = {
 	"Sales Invoice": {
+		"onload": "eu_einvoice.european_e_invoice.error_solutions.onload",
 		"validate": "eu_einvoice.european_e_invoice.einvoice.validate_doc",
 		"on_submit": "eu_einvoice.european_e_invoice.einvoice.attach_xml_on_submit",
 	}

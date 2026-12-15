@@ -1,8 +1,9 @@
 """Map EN 16931 business terms (BT-xx) to ERPNext fields for validation hints.
 
 Schematron messages name BT codes; operators rarely know which Desk field fills them.
-``enrich_validation_errors`` appends a short ERPNext hint when a known BT appears.
-Hints also carry navigation metadata so Desk can scroll to a field or open a linked doc.
+Hints are computed at render time (msgprint / ``__onload`` HTML) and are not written
+into stored ``validation_errors``. Hints carry navigation metadata so Desk can scroll
+to a field or open a linked doc.
 """
 
 from __future__ import annotations
@@ -17,11 +18,8 @@ from frappe.utils import get_absolute_url
 
 # BT / BG codes as they appear in Schematron text, e.g. (BT-10) or BT-90.
 _BT_OR_BG_RE = re.compile(r"\b(?:BT|BG)-\d+\b", re.IGNORECASE)
-# Plain-text hint lines appended by enrich_validation_error (stripped for HTML display).
+# Legacy plain-text hint lines from an earlier preview of this feature (ignore if present).
 _HINT_LINE_RE = re.compile(r"^(?:BT|BG)-\d+\s*->", re.IGNORECASE)
-
-# Separate enriched error blocks in stored validation_errors / HTML.
-ERROR_BLOCK_SEPARATOR = "\n\n"
 
 
 class FieldHint(NamedTuple):
@@ -381,26 +379,11 @@ def _hint_strings_for_extraction():
 	)
 
 
-def format_field_hint(hint: FieldHint, *, translate: bool = False) -> str:
-	"""Single ERPNext location as plain text (safe for Text fields).
-
-	``FieldHint`` stores English msgids (DocType / field labels). Keep English in
-	stored ``validation_errors`` (``translate=False``); translate only when
-	rendering Desk HTML so language follows the session without baking DE into DB.
-	"""
-	doctype = _(hint.doctype) if translate else hint.doctype
-	label = _(hint.label) if translate else hint.label
-	note = _(hint.note) if translate and hint.note else hint.note
-	# Format shells stay as English literals when not translating so stored text
-	# stays stable across languages; HTML path translates the shells too.
-	if translate:
-		text = _("{0}: {1} ({2})").format(doctype, label, hint.fieldname)
-		if note:
-			text = _("{0} - {1}").format(text, note)
-		return text
-	text = f"{doctype}: {label} ({hint.fieldname})"
-	if note:
-		text = f"{text} - {note}"
+def format_field_hint(hint: FieldHint) -> str:
+	"""Single ERPNext location as translated plain text for Desk HTML labels."""
+	text = _("{0}: {1} ({2})").format(_(hint.doctype), _(hint.label), hint.fieldname)
+	if hint.note:
+		text = _("{0} - {1}").format(text, _(hint.note))
 	return text
 
 
@@ -411,20 +394,6 @@ def _iter_hints(codes: list[str]):
 		hints = get_hints_for_code(code)
 		if hints:
 			yield code, hints
-
-
-def format_hints_for_codes(codes: list[str]) -> str | None:
-	"""Join hints for all known codes; None if nothing to add.
-
-	Always English - written into ``validation_errors`` / warnings Text fields.
-	"""
-	lines: list[str] = []
-	for code, hints in _iter_hints(codes):
-		formatted = [format_field_hint(hint) for hint in hints]
-		lines.append(f"{code} -> {'; '.join(formatted)}")
-	if not lines:
-		return None
-	return "\n".join(lines)
 
 
 def _link_fieldnames() -> list[str]:
@@ -530,7 +499,7 @@ def format_hints_html_for_codes(
 	for code, hints in _iter_hints(codes):
 		parts: list[str] = []
 		for hint in hints:
-			label = frappe.utils.escape_html(format_field_hint(hint, translate=True))
+			label = frappe.utils.escape_html(format_field_hint(hint))
 			href = hint_href(
 				hint,
 				invoice_doctype=invoice_doctype,
@@ -551,37 +520,8 @@ def format_hints_html_for_codes(
 	return "<br>".join(blocks)
 
 
-def enrich_validation_error(message: str) -> str:
-	"""Append ERPNext field hints for BT/BG codes mentioned in one Schematron message."""
-	if not message:
-		return message
-	hint_block = format_hints_for_codes(extract_business_term_codes(message))
-	if not hint_block:
-		return message
-	return f"{message}\n{hint_block}"
-
-
-def enrich_validation_errors(messages: list[str] | tuple[str, ...]) -> list[str]:
-	"""Enrich each Schematron error/warning string with ERPNext field hints where known."""
-	return [enrich_validation_error(msg) for msg in messages]
-
-
-def _schematron_text_from_block(block: str) -> str:
-	"""Schematron body for display: drop stored plain-text hint lines, keep the rest."""
-	lines = [line for line in block.split("\n") if not _HINT_LINE_RE.match(line.strip())]
-	return "\n".join(lines).strip()
-
-
-def _split_error_blocks(text: str) -> list[str]:
-	"""Split stored errors into blocks.
-
-	New sales-invoice storage uses blank lines (``ERROR_BLOCK_SEPARATOR``) between
-	enriched messages. Legacy rows and **E Invoice Import** still use a single
-	newline per Schematron message without blank-line separators.
-	"""
-	if ERROR_BLOCK_SEPARATOR in text:
-		return [b.strip() for b in text.split(ERROR_BLOCK_SEPARATOR) if b.strip()]
-	# Legacy: one message per line (skip already-stored plain-text hint lines).
+def _iter_validation_messages(text: str) -> list[str]:
+	"""One Schematron message per stored line; skip empty / legacy hint lines."""
 	return [
 		line.strip() for line in text.split("\n") if line.strip() and not _HINT_LINE_RE.match(line.strip())
 	]
@@ -596,8 +536,9 @@ def build_validation_html(
 ) -> str:
 	"""Turn validation text into HTML with Desk links.
 
-	Pass ``link_values`` from the in-memory invoice during validate (before DB
-	write). Omit it to load link fields from the database (browser whitelist).
+	Hints are computed here only - stored ``validation_errors`` stay as raw
+	Schematron lines. Pass ``link_values`` from the in-memory invoice during
+	validate (before DB write); omit to load link fields from the database.
 	"""
 	if not text:
 		return ""
@@ -617,13 +558,11 @@ def build_validation_html(
 		and not frappe.db.exists(source_doctype, source_name)
 	)
 
-	blocks = _split_error_blocks(text)
 	html_parts: list[str] = []
-	for block in blocks:
-		rule_text = _schematron_text_from_block(block) or block
-		escaped_rule = frappe.utils.escape_html(rule_text).replace("\n", "<br>")
+	for message in _iter_validation_messages(text):
+		escaped_rule = frappe.utils.escape_html(message)
 		hint_html = format_hints_html_for_codes(
-			extract_business_term_codes(block),
+			extract_business_term_codes(message),
 			invoice_doctype=source_doctype,
 			invoice_name=source_name,
 			link_values=link_values,
@@ -634,18 +573,3 @@ def build_validation_html(
 		else:
 			html_parts.append(escaped_rule)
 	return "<br><br>".join(html_parts)
-
-
-@frappe.whitelist(methods=["GET", "POST"])
-@frappe.read_only()
-def render_validation_html(
-	text: str | None = None,
-	source_doctype: str | None = None,
-	source_name: str | None = None,
-) -> str:
-	"""Whitelisted HTML renderer; link values come from a permission-checked DB read."""
-	return build_validation_html(
-		text,
-		source_doctype=source_doctype,
-		source_name=source_name,
-	)

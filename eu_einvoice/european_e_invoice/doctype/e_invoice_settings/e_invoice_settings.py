@@ -16,9 +16,14 @@ class EInvoiceSettings(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		from eu_einvoice.european_e_invoice.doctype.e_invoice_error_solution.e_invoice_error_solution import (
+			EInvoiceErrorSolution,
+		)
+
 		attach_field_for_xml_file: DF.Autocomplete | None
 		auto_attach_xml: DF.Check
 		auto_name_format_for_xml_file: DF.Data | None
+		e_invoice_error_solutions: DF.Table[EInvoiceErrorSolution]
 		error_action_on_save: DF.Literal["", "Warning Message", "Error Message"]
 		error_action_on_submit: DF.Literal["", "Warning Message", "Error Message"]
 		sales_invoice_number_field: DF.Autocomplete | None

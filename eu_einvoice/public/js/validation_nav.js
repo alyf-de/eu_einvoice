@@ -13,11 +13,9 @@ eu_einvoice.validation_nav._parse_desk_href = function (href) {
 			return null;
 		}
 		return {
-			prefix: match[1],
 			doctype_slug: decodeURIComponent(parts[0]),
 			name: decodeURIComponent(parts.slice(1).join("/")),
 			scroll_to: url.hash ? decodeURIComponent(url.hash.slice(1)) : "",
-			route: url.pathname,
 			current_form: url.searchParams.get("einvoice_current") === "1",
 		};
 	} catch (e) {
@@ -41,7 +39,7 @@ eu_einvoice.validation_nav._current_frm = function () {
 };
 
 eu_einvoice.validation_nav._frm_for_panel = function (anchor) {
-	const panel = anchor.closest(".einvoice-validation-nav");
+	const panel = anchor.closest(".einvoice-validation-nav, .einvoice-error-solutions");
 	if (panel) {
 		const frm = $(panel).data("frm");
 		if (frm && frm.doctype === "Sales Invoice") {
@@ -51,58 +49,12 @@ eu_einvoice.validation_nav._frm_for_panel = function (anchor) {
 	return eu_einvoice.validation_nav._current_frm();
 };
 
-eu_einvoice.validation_nav._when_laid_out = function (el, fn, attempt) {
-	attempt = attempt || 0;
-	const rect = el && el.getBoundingClientRect && el.getBoundingClientRect();
-	if (rect && rect.height > 1 && rect.width > 1) {
-		fn();
-		return;
-	}
-	if (attempt > 40) {
-		fn();
-		return;
-	}
-	setTimeout(() => eu_einvoice.validation_nav._when_laid_out(el, fn, attempt + 1), 50);
-};
-
 eu_einvoice.validation_nav.focus_field = function (frm, fieldname) {
 	if (!fieldname || !frm || !frm.scroll_to_field) {
 		return false;
 	}
-	const field = frm.get_field(fieldname);
-	if (!field || !field.$wrapper || !field.$wrapper.length) {
-		return false;
-	}
-	if (field.tab && !field.tab.is_active()) {
-		field.tab.set_active();
-	}
-	if (field.section && field.section.is_collapsed && field.section.is_collapsed()) {
-		field.section.collapse(false);
-	}
-	eu_einvoice.validation_nav._when_laid_out(field.$wrapper.get(0), () => {
-		frm.scroll_to_field(fieldname, true);
-	});
+	frm.scroll_to_field(fieldname);
 	return true;
-};
-
-eu_einvoice.validation_nav.after_dialog_closes = function (callback) {
-	const open = frappe.msg_dialog && frappe.msg_dialog.$wrapper && frappe.msg_dialog.$wrapper.is(":visible");
-	if (open) {
-		frappe.hide_msgprint();
-		setTimeout(callback, 450);
-	} else {
-		callback();
-	}
-};
-
-eu_einvoice.validation_nav._frm_matches = function (frm, parsed) {
-	return (
-		frm &&
-		parsed &&
-		parsed.scroll_to &&
-		frappe.router.slug(frm.doctype) === parsed.doctype_slug &&
-		(frm.docname === parsed.name || parsed.current_form)
-	);
 };
 
 eu_einvoice.validation_nav._is_same_doc = function (frm, parsed) {
@@ -114,34 +66,20 @@ eu_einvoice.validation_nav._is_same_doc = function (frm, parsed) {
 	);
 };
 
-eu_einvoice.validation_nav._focus_after_route = function (parsed, attempt) {
-	attempt = attempt || 0;
-	const target_frm = eu_einvoice.validation_nav._current_frm();
-	if (eu_einvoice.validation_nav._frm_matches(target_frm, parsed)) {
-		// Only stop when the field is actually focused; form may match before render.
-		if (eu_einvoice.validation_nav.focus_field(target_frm, parsed.scroll_to)) {
-			frappe.show_alert({
-				message: __("Jumped to {0}", [__(parsed.scroll_to)]),
-				indicator: "green",
-			});
-			return;
-		}
-	}
-	if (attempt < 40) {
-		setTimeout(() => eu_einvoice.validation_nav._focus_after_route(parsed, attempt + 1), 100);
-	}
-};
-
 eu_einvoice.validation_nav._on_desk_link_click = function (e) {
 	const anchor = e.target && e.target.closest && e.target.closest("a[href*='/app/'], a[href*='/desk/']");
 	if (!eu_einvoice.validation_nav._is_hint_anchor(anchor)) {
 		return;
 	}
-	if (!anchor.closest(".msgprint") && !anchor.closest(".einvoice-validation-nav")) {
+	if (
+		!anchor.closest(".msgprint") &&
+		!anchor.closest(".einvoice-validation-nav") &&
+		!anchor.closest(".einvoice-error-solutions")
+	) {
 		return;
 	}
 
-	// Let the browser open a new tab / window (same as Frappe's router click handler).
+	// Let the browser open a new tab / window.
 	if (e.ctrlKey || e.metaKey || e.shiftKey || (typeof e.button === "number" && e.button !== 0)) {
 		return;
 	}
@@ -151,52 +89,27 @@ eu_einvoice.validation_nav._on_desk_link_click = function (e) {
 		return;
 	}
 
+	const frm = eu_einvoice.validation_nav._frm_for_panel(anchor);
+	const same_doc = eu_einvoice.validation_nav._is_same_doc(frm, parsed);
+
+	// Same document: close dialog and scroll. Other documents: plain link navigation.
+	if (!(same_doc && parsed.scroll_to)) {
+		if (frappe.msg_dialog && frappe.msg_dialog.$wrapper && frappe.msg_dialog.$wrapper.is(":visible")) {
+			frappe.hide_msgprint();
+		}
+		return;
+	}
+
 	e.preventDefault();
 	e.stopPropagation();
 	if (e.stopImmediatePropagation) {
 		e.stopImmediatePropagation();
 	}
 
-	const frm = eu_einvoice.validation_nav._frm_for_panel(anchor);
-	const same_doc = eu_einvoice.validation_nav._is_same_doc(frm, parsed);
-
-	eu_einvoice.validation_nav.after_dialog_closes(() => {
-		if (same_doc && parsed.scroll_to) {
-			if (eu_einvoice.validation_nav.focus_field(frm, parsed.scroll_to)) {
-				frappe.show_alert({
-					message: __("Jumped to {0}", [__(parsed.scroll_to)]),
-					indicator: "green",
-				});
-			}
-			return;
-		}
-
-		// Version split (same JS for v15 + v16+):
-		// - v15 form.js treats route_options.scroll_to as a data-* selector object
-		//   and set_route does not put route_options into the query string → use #hash.
-		// - v16+ treats scroll_to as a fieldname and serializes route_options into
-		//   ?scroll_to=; combining that with route_hash yields path#hash?query (broken).
-		if (parsed.scroll_to) {
-			if (parsed.prefix === "desk") {
-				frappe.route_options = { scroll_to: parsed.scroll_to };
-			} else {
-				frappe.route_hash = "#" + parsed.scroll_to;
-			}
-		}
-		const maybe_promise = frappe.set_route(parsed.route);
-		const after = () => {
-			if (frappe.after_ajax) {
-				frappe.after_ajax(() => eu_einvoice.validation_nav._focus_after_route(parsed, 0));
-			} else {
-				eu_einvoice.validation_nav._focus_after_route(parsed, 0);
-			}
-		};
-		if (maybe_promise && typeof maybe_promise.then === "function") {
-			maybe_promise.then(after);
-		} else {
-			setTimeout(after, 500);
-		}
-	});
+	if (frappe.msg_dialog && frappe.msg_dialog.$wrapper && frappe.msg_dialog.$wrapper.is(":visible")) {
+		frappe.hide_msgprint();
+	}
+	eu_einvoice.validation_nav.focus_field(frm, parsed.scroll_to);
 };
 
 eu_einvoice.validation_nav.bind_clicks = function () {
@@ -207,6 +120,16 @@ eu_einvoice.validation_nav.bind_clicks = function () {
 	eu_einvoice.validation_nav._bound = true;
 };
 
+eu_einvoice.validation_nav._onload_html_key = function (fieldname) {
+	if (fieldname === "validation_errors") {
+		return "einvoice_validation_errors_html";
+	}
+	if (fieldname === "validation_warnings") {
+		return "einvoice_validation_warnings_html";
+	}
+	return null;
+};
+
 eu_einvoice.validation_nav.enhance_field = function (frm, fieldname) {
 	eu_einvoice.validation_nav.bind_clicks();
 
@@ -215,58 +138,88 @@ eu_einvoice.validation_nav.enhance_field = function (frm, fieldname) {
 		return;
 	}
 
-	const text = frm.doc[fieldname] || "";
-	const docname = frm.docname || "";
-	// Include modified so a save that only changes link targets (Customer/Company/Address)
-	// re-renders hrefs even when validation text is unchanged.
-	const cache_key = "_einvoice_nav_" + fieldname;
-	const cache_val = docname + "\n" + (frm.doc.modified || "") + "\n" + text;
-	if (frm[cache_key] === cache_val && field.$wrapper.find(".einvoice-validation-nav").length) {
-		return;
-	}
-	frm[cache_key] = cache_val;
-
 	field.$wrapper.find(".einvoice-validation-nav").remove();
-	if (!text) {
+
+	const onload_key = eu_einvoice.validation_nav._onload_html_key(fieldname);
+	const html =
+		onload_key && frm.doc.__onload && frm.doc.__onload[onload_key] ? frm.doc.__onload[onload_key] : "";
+	if (!html) {
 		return;
 	}
 
-	const request_docname = docname;
-	const request_text = text;
-
-	frappe.call({
-		method: "eu_einvoice.business_term_hints.render_validation_html",
-		args: {
-			text,
-			source_doctype: frm.doctype,
-			source_name: frm.docname,
-		},
-		callback: (r) => {
-			// Form is reused across documents; drop stale responses.
-			if (
-				!r.message ||
-				frm.docname !== request_docname ||
-				(frm.doc[fieldname] || "") !== request_text
-			) {
-				return;
-			}
-			const f = frm.get_field(fieldname);
-			if (!f || !f.$wrapper) {
-				return;
-			}
-			f.$wrapper.find(".einvoice-validation-nav").remove();
-			const $panel = $(
-				`<div class="einvoice-validation-nav border rounded p-2 mt-2" style="line-height: 1.7;"></div>`
-			);
-			$panel.data("frm", frm);
-			$panel.html(r.message);
-			f.$wrapper.append($panel);
-			f.$wrapper.find(".control-value, textarea").css({
-				maxHeight: "4.5em",
-				overflow: "auto",
-			});
-		},
+	const $panel = $(
+		`<div class="einvoice-validation-nav border rounded p-2 mt-2" style="line-height: 1.7;"></div>`
+	);
+	$panel.data("frm", frm);
+	$panel.html(html);
+	field.$wrapper.append($panel);
+	field.$wrapper.find(".control-value, textarea").css({
+		maxHeight: "4.5em",
+		overflow: "auto",
 	});
+};
+
+eu_einvoice.validation_nav.render_solutions = function (frm) {
+	const field = frm.get_field("validation_errors");
+	if (!field || !field.$wrapper) {
+		return;
+	}
+
+	field.$wrapper.find(".einvoice-error-solutions").remove();
+
+	const error_lines = (frm.doc.validation_errors || "").split("\n").filter((line) => line.trim());
+	if (!error_lines.length) {
+		return;
+	}
+
+	const solutions =
+		frm.doc.__onload && frm.doc.__onload.e_invoice_error_solutions
+			? frm.doc.__onload.e_invoice_error_solutions
+			: [];
+	const all_hints =
+		frm.doc.__onload && frm.doc.__onload.einvoice_validation_field_hints_html
+			? frm.doc.__onload.einvoice_validation_field_hints_html
+			: "";
+
+	const items = solutions
+		.map((row) => {
+			const codes = (row.error_codes || []).map((code) => frappe.utils.escape_html(code)).join(", ");
+			const body = frappe.dom.remove_script_and_style(row.solution || "");
+			const hints = row.field_hints_html
+				? `<div class="mt-2" style="line-height: 1.7;">${frappe.dom.remove_script_and_style(
+						row.field_hints_html
+				  )}</div>`
+				: "";
+			return `<li class="mb-2"><b>${codes}</b>:<div>${body}</div>${hints}</li>`;
+		})
+		.join("");
+	const solutions_html = items ? `<ul class="mb-0 pl-4">${items}</ul>` : "";
+
+	// When no configured solution matched, still show BT/BG field links in the box.
+	const hints_html =
+		!solutions.length && all_hints
+			? `<div class="mt-2" style="line-height: 1.7;">${frappe.dom.remove_script_and_style(
+					all_hints
+			  )}</div>`
+			: "";
+
+	const github_link =
+		'<a href="https://github.com/alyf-de/eu_einvoice" target="_blank" rel="noopener noreferrer">GitHub</a>';
+	const follow_up_note = `<div class="mt-2 text-muted">${__(
+		"Some of these errors might be follow-up errors of others. If you are unsure, fix the first error, save the invoice and check how the errors have changed. If an error is not listed, ask your system administrator to contribute to the project and extend the error library on {0}.",
+		[github_link]
+	)}</div>`;
+
+	const $panel = $(`
+		<div class="einvoice-error-solutions form-message blue mb-2">
+			<div class="mb-2"><b>${__("How to fix the validation errors")}</b></div>
+			${solutions_html}
+			${hints_html}
+			${follow_up_note}
+		</div>
+	`);
+	$panel.data("frm", frm);
+	field.$wrapper.prepend($panel);
 };
 
 $(function () {

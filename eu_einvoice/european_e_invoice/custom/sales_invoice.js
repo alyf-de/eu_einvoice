@@ -22,10 +22,15 @@ frappe.ui.form.on("Sales Invoice", {
 		});
 	},
 	render_einvoice_validation_nav: function (frm) {
-		if (!(eu_einvoice && eu_einvoice.validation_nav && eu_einvoice.validation_nav.enhance_field)) {
+		if (!(eu_einvoice && eu_einvoice.validation_nav)) {
 			return;
 		}
-		eu_einvoice.validation_nav.enhance_field(frm, "validation_errors");
-		eu_einvoice.validation_nav.enhance_field(frm, "validation_warnings");
+		if (eu_einvoice.validation_nav.enhance_field) {
+			eu_einvoice.validation_nav.enhance_field(frm, "validation_errors");
+			eu_einvoice.validation_nav.enhance_field(frm, "validation_warnings");
+		}
+		if (eu_einvoice.validation_nav.render_solutions) {
+			eu_einvoice.validation_nav.render_solutions(frm);
+		}
 	},
 });

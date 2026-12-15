@@ -22,12 +22,7 @@ from frappe.model.naming import parse_naming_series
 from frappe.utils import cstr
 from frappe.utils.data import cint, date_diff, flt, getdate, to_markdown
 
-from eu_einvoice.business_term_hints import (
-	ERROR_BLOCK_SEPARATOR,
-	build_validation_html,
-	enrich_validation_errors,
-	link_values_from_doc,
-)
+from eu_einvoice.business_term_hints import build_validation_html, link_values_from_doc
 from eu_einvoice.common_codes import CommonCodeRetriever
 from eu_einvoice.schematron import get_validation_errors
 from eu_einvoice.utils import EInvoiceProfile, get_drafthorse_schema, get_guideline
@@ -776,12 +771,12 @@ def validate_einvoice(doc: FrappeDocument):
 		return
 
 	if any(validation_errors):
-		doc.validation_errors += ERROR_BLOCK_SEPARATOR.join(enrich_validation_errors(validation_errors))
+		doc.validation_errors += "\n".join(validation_errors)
 	else:
 		doc.einvoice_is_correct = 1
 
 	if any(warnings):
-		doc.validation_warnings += ERROR_BLOCK_SEPARATOR.join(enrich_validation_errors(warnings))
+		doc.validation_warnings += "\n".join(warnings)
 
 
 def attach_xml_on_submit(doc: FrappeDocument, event: str):

@@ -6,7 +6,7 @@ from erpnext.accounts.doctype.sales_invoice.test_sales_invoice import create_sal
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days
 
-from eu_einvoice.business_term_hints import ERROR_BLOCK_SEPARATOR, render_validation_html
+from eu_einvoice.business_term_hints import build_validation_html
 from eu_einvoice.european_e_invoice.custom.sales_invoice import SalesInvoiceGenerator
 from eu_einvoice.european_e_invoice.einvoice import (
 	attach_xml_to_pdf,
@@ -107,7 +107,7 @@ class TestValidateDoc(IntegrationTestCase):
 
 
 class TestBusinessTermHintEnrichment(IntegrationTestCase):
-	def test_validate_einvoice_stores_field_hints(self):
+	def test_validate_einvoice_stores_raw_schematron_only(self):
 		invoice = create_sales_invoice(do_not_save=True)
 		invoice.einvoice_profile = EInvoiceProfile.EN16931.value
 		invoice.insert()
@@ -129,20 +129,18 @@ class TestBusinessTermHintEnrichment(IntegrationTestCase):
 			validate_einvoice(invoice)
 
 		self.assertEqual(invoice.einvoice_is_correct, 0)
-		self.assertIn("BT-10 ->", invoice.validation_errors)
-		self.assertIn("buyer_reference", invoice.validation_errors)
-		self.assertIn("BT-29 ->", invoice.validation_errors)
-		self.assertIn("supplier_numbers", invoice.validation_errors)
-		self.assertIn(ERROR_BLOCK_SEPARATOR, invoice.validation_errors)
+		self.assertEqual(invoice.validation_errors, "\n".join(fake_errors))
+		self.assertNotIn("BT-10 ->", invoice.validation_errors)
+		self.assertNotIn("buyer_reference", invoice.validation_errors)
 
-	def test_render_validation_html_resolves_customer_link(self):
+	def test_build_validation_html_resolves_customer_link(self):
 		from frappe.utils import get_absolute_url
 
 		invoice = create_sales_invoice(do_not_save=True)
 		invoice.einvoice_profile = EInvoiceProfile.EN16931.value
 		invoice.insert()
 
-		html = render_validation_html(
+		html = build_validation_html(
 			"[BR-CO-26] Seller identifier (BT-29) is required.",
 			source_doctype=invoice.doctype,
 			source_name=invoice.name,
@@ -152,14 +150,14 @@ class TestBusinessTermHintEnrichment(IntegrationTestCase):
 			html,
 		)
 
-	def test_render_validation_html_same_document_field(self):
+	def test_build_validation_html_same_document_field(self):
 		from frappe.utils import get_absolute_url
 
 		invoice = create_sales_invoice(do_not_save=True)
 		invoice.einvoice_profile = EInvoiceProfile.EN16931.value
 		invoice.insert()
 
-		html = render_validation_html(
+		html = build_validation_html(
 			"[BR-10]-An Invoice shall contain the Buyer postal address (BG-8).",
 			source_doctype=invoice.doctype,
 			source_name=invoice.name,
