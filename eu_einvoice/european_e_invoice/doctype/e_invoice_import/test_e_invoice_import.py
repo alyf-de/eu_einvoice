@@ -255,6 +255,56 @@ class TestEInvoiceImport(IntegrationTestCase):
 
 		self.assertIn("Invoice line 3", str(cm.exception))
 
+	def test_read_values_from_einvoice_reads_type_code(self):
+		for type_code in ("380", "381"):
+			with self.subTest(type_code=type_code):
+				xml_bytes = make_cii_invoice_xml("INV-CII-1", "Seller GmbH", "Buyer GmbH", type_code)
+				doc = frappe.new_doc("E Invoice Import")
+				with patch.object(EInvoiceImport, "get_xml_bytes", return_value=xml_bytes):
+					doc.read_values_from_einvoice()
+
+				self.assertEqual(doc.type_code, type_code)
+
+	def test_create_purchase_invoice_sets_return_direction(self):
+		# type code, sign of the amounts in the e-invoice, expected is_return and sign of the Purchase Invoice
+		cases = (
+			("380", 1, 0, 1),
+			("384", 1, 0, 1),
+			("384", -1, 1, -1),
+			("380", -1, 1, -1),
+			("381", 1, 1, -1),
+			("381", -1, 1, -1),
+			("261", 1, 1, -1),
+			("389", 1, 0, 1),
+			(None, 1, 0, 1),  # imported before we stored the type code
+		)
+		for type_code, sign, is_return, expected_sign in cases:
+			with self.subTest(type_code=type_code, sign=sign):
+				invoice = create_purchase_invoice(make_import(type_code, sign).name)
+
+				self.assertEqual(invoice.is_return, is_return)
+				self.assertEqual([row.qty for row in invoice.items], [2 * expected_sign, 1 * expected_sign])
+				self.assertEqual([row.rate for row in invoice.items], [40, 20])
+				self.assertEqual(invoice.taxes[0].tax_amount, 19 * expected_sign)
+				self.assertEqual(invoice.payment_schedule[0].payment_amount, 119 * expected_sign)
+
+	def test_submitted_credit_note_reduces_payable(self):
+		for type_code, sign, grand_total in (("380", 1, 119), ("381", 1, -119), ("384", -1, -119)):
+			with self.subTest(type_code=type_code, sign=sign):
+				invoice = create_purchase_invoice(make_import(type_code, sign).name)
+				invoice.taxes[0].description = "VAT"  # set by the form when the user picks the account
+				invoice.insert()
+				invoice.submit()
+
+				self.assertEqual(invoice.grand_total, grand_total)
+				self.assertEqual(invoice.outstanding_amount, grand_total)
+				payable = frappe.get_all(
+					"GL Entry",
+					filters={"voucher_no": invoice.name, "account": invoice.credit_to, "is_cancelled": 0},
+					fields=["debit", "credit"],
+				)
+				self.assertEqual(sum(row.credit - row.debit for row in payable), grand_total)
+
 	def test_guess_supplier(self):
 		suffix = frappe.generate_hash(length=6)
 		group = frappe.db.get_value("Supplier Group", {"is_group": 0})
@@ -444,6 +494,47 @@ class TestEInvoiceImport(IntegrationTestCase):
 		self.assertIsNone(doc.payee_iban)
 		self.assertIsNone(doc.payee_account_name)
 		self.assertIsNone(doc.payee_bic)
+
+
+def make_import(type_code: str | None, sign: int) -> EInvoiceImport:
+	"""Return an import with two items and 19 % VAT, all amounts multiplied by `sign`."""
+	return frappe.get_doc(
+		doctype="E Invoice Import",
+		id=frappe.generate_hash(length=10),
+		type_code=type_code,
+		issue_date="2026-01-15",
+		supplier="_Test Supplier",
+		company="_Test Company",
+		currency="INR",
+		grand_total=119 * sign,
+		items=[
+			{
+				"product_name": "First",
+				"item": "_Test Non Stock Item",
+				"uom": "_Test UOM",
+				"billed_quantity": 2 * sign,
+				"net_rate": 40,
+				"total_amount": 80 * sign,
+			},
+			{
+				"product_name": "Second",
+				"item": "_Test Item",
+				"uom": "_Test UOM",
+				"billed_quantity": 1 * sign,
+				"net_rate": 20,
+				"total_amount": 20 * sign,
+			},
+		],
+		taxes=[
+			{
+				"basis_amount": 100 * sign,
+				"rate_applicable_percent": 19,
+				"calculated_amount": 19 * sign,
+				"tax_account": "_Test Account VAT - _TC",
+			}
+		],
+		payment_terms=[{"due": "2026-02-15", "partial_amount": 119 * sign, "description": "30 days"}],
+	).insert()
 
 
 def make_item(item_code: str, supplier_items=None) -> str:

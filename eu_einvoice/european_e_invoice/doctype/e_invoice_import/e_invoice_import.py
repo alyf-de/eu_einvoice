@@ -15,6 +15,7 @@ from frappe import _, _dict
 from frappe.core.doctype.file.utils import find_file_by_url
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
+from frappe.utils import flt
 from lxml.etree import QName, XMLParser, XMLSyntaxError, fromstring
 
 from eu_einvoice.schematron import get_validation_errors
@@ -28,6 +29,13 @@ if TYPE_CHECKING:
 	from drafthorse.models.trade import BillingSpecifiedPeriod
 	from drafthorse.models.tradelines import LineItem
 	from erpnext.accounts.doctype.purchase_invoice.purchase_invoice import PurchaseInvoice
+
+
+# Credit note types (BT-3, UNTDID 1001) as listed for EN 16931 in rule BR-CL-01.
+# These documents credit the buyer although their amounts are positive.
+CREDIT_NOTE_TYPE_CODES = frozenset(
+	("81", "83", "261", "262", "296", "308", "381", "396", "420", "458", "502", "503", "532")
+)
 
 
 class EInvoiceImport(Document):
@@ -94,6 +102,7 @@ class EInvoiceImport(Document):
 		tax_total: DF.Currency
 		taxes: DF.Table[EInvoiceTradeTax]
 		total_prepaid: DF.Currency
+		type_code: DF.Data | None
 		validation_errors: DF.Text | None
 		validation_warnings: DF.Text | None
 	# end: auto-generated types
@@ -187,6 +196,7 @@ class EInvoiceImport(Document):
 		self._validate_schematron(xml_bytes)
 
 		self.id = stripped_text(doc.header.id)
+		self.type_code = stripped_text(doc.header.type_code) or None
 		self.issue_date = str(doc.header.issue_date_time)
 		self.currency = stripped_text(doc.trade.settlement.currency_code)
 		self.parse_seller(doc.trade.agreement.seller)
@@ -528,6 +538,18 @@ class EInvoiceImport(Document):
 				)
 
 
+def get_return_direction(einvoice: EInvoiceImport) -> tuple[bool, int]:
+	"""Return whether the document credits us, and the factor that gives its amounts the sign of a return.
+
+	A credit note states what we get back as positive amounts, an invoice type as negative amounts.
+	A credit note that is already negative is a return as well, we keep its signs.
+	"""
+	is_negative = flt(einvoice.grand_total) < 0
+	is_credit_note = einvoice.type_code in CREDIT_NOTE_TYPE_CODES
+
+	return is_credit_note or is_negative, -1 if is_credit_note and not is_negative else 1
+
+
 def flt_or_none(value) -> float | None:
 	return float(value) if value is not None else None
 
@@ -653,16 +675,20 @@ def should_map_purchase_invoice_item(source) -> bool:
 @frappe.whitelist()
 def create_purchase_invoice(source_name, target_doc=None):
 	def post_process(source, target: PurchaseInvoice):
+		target.is_return = int(get_return_direction(source)[0])
 		target.set_missing_values()
 
 	def process_item_row(source, target, source_parent) -> None:
+		target.qty = flt(source.billed_quantity) * get_return_direction(source_parent)[1]
 		if source_parent.purchase_order:
 			target.purchase_order = source_parent.purchase_order
 
 	def process_tax_row(source, target, source_parent) -> None:
 		target.charge_type = "Actual"
+		target.tax_amount = flt(source.calculated_amount) * get_return_direction(source_parent)[1]
 
 	def process_payment_term(source, target, source_parent):
+		target.payment_amount = flt(source.partial_amount) * get_return_direction(source_parent)[1]
 		if source.discount_calculation_percent:
 			target.discount_type = "Percentage"
 			target.discount = source.discount_calculation_percent

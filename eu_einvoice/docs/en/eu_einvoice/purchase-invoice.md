@@ -26,6 +26,7 @@ It is still possible to import an invoice, even if there are formal validation e
 The following fields are currently extracted from the eInvoice:
 
 - Invoice ID
+- Invoice Type Code
 - Issue Date
 - Currency
 - Seller (Supplier)
@@ -80,6 +81,8 @@ The following fields are currently extracted from the eInvoice:
     - End Date
 
 Taxes are mapped to "Actual" charges in the **Purchase Invoice**, so that ERPNext does not try to recalculate them.
+
+Credit notes (for example type code 381) and invoices with a negative grand total become a **Purchase Invoice** with _Is Return_ checked and negative quantities. If the credit note belongs to an existing **Purchase Invoice**, set _Return Against_ manually.
 
 You can find XML files for testing in the following repositories:
 
