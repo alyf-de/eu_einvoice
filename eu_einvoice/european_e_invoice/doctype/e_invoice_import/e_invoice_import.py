@@ -677,6 +677,9 @@ def create_purchase_invoice(source_name, target_doc=None):
 	def post_process(source, target: PurchaseInvoice):
 		target.is_return = int(get_return_direction(source)[0])
 		target.set_missing_values()
+		if target.is_return:
+			# ERPNext clears the payment schedule of returns on save, don't show terms that will be lost
+			target.payment_schedule = []
 
 	def process_item_row(source, target, source_parent) -> None:
 		target.qty = flt(source.billed_quantity) * get_return_direction(source_parent)[1]
@@ -688,7 +691,6 @@ def create_purchase_invoice(source_name, target_doc=None):
 		target.tax_amount = flt(source.calculated_amount) * get_return_direction(source_parent)[1]
 
 	def process_payment_term(source, target, source_parent):
-		target.payment_amount = flt(source.partial_amount) * get_return_direction(source_parent)[1]
 		if source.discount_calculation_percent:
 			target.discount_type = "Percentage"
 			target.discount = source.discount_calculation_percent

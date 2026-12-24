@@ -286,7 +286,9 @@ class TestEInvoiceImport(IntegrationTestCase):
 				self.assertEqual([row.qty for row in invoice.items], [2 * expected_sign, 1 * expected_sign])
 				self.assertEqual([row.rate for row in invoice.items], [40, 20])
 				self.assertEqual(invoice.taxes[0].tax_amount, 19 * expected_sign)
-				self.assertEqual(invoice.payment_schedule[0].payment_amount, 119 * expected_sign)
+				self.assertEqual(
+					[row.payment_amount for row in invoice.payment_schedule], [] if is_return else [119]
+				)
 
 	def test_submitted_credit_note_reduces_payable(self):
 		for type_code, sign, grand_total in (("380", 1, 119), ("381", 1, -119), ("384", -1, -119)):

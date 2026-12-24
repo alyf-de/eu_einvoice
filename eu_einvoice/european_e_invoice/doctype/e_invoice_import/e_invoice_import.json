@@ -560,7 +560,7 @@
    "link_fieldname": "e_invoice_import"
   }
  ],
- "modified": "2026-12-23 22:00:00.000000",
+ "modified": "2026-12-24 14:26:25.872461",
  "modified_by": "Administrator",
  "module": "European e-Invoice",
  "name": "E Invoice Import",
