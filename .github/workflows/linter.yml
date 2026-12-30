@@ -42,7 +42,7 @@ jobs:
 
       - name: Check commit titles
         run: |
-          npm install @commitlint/cli @commitlint/config-conventional
+          npm install @commitlint/cli@21.3.0 @commitlint/config-conventional@21.3.0
           npx commitlint --verbose --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }}
 
       - name: Check PR title
@@ -93,7 +93,7 @@ jobs:
       - name: Install and run pip-audit
         run: |
           pip install pip-audit
-          cd ${GITHUB_WORKSPACE}
+          cd "${GITHUB_WORKSPACE}"
           pip-audit --desc on .
 
   precommit:
@@ -108,3 +108,8 @@ jobs:
           python-version: '3.14'
           cache: pip
       - uses: pre-commit/action@v3.0.1
+
+      - name: Test the commit-msg hook
+        run: |
+          echo 'chore: test commitlint' > .git/COMMIT_EDITMSG
+          pre-commit run commitlint --hook-stage commit-msg --commit-msg-filename .git/COMMIT_EDITMSG
