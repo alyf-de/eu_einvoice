@@ -150,3 +150,15 @@ class TestSkontoTerms(IntegrationTestCase):
 
 	def test_no_skonto_line_without_discount(self):
 		self.assertNotIn("#SKONTO#", self._get_xml())
+
+
+class TestLineItemDescription(IntegrationTestCase):
+	def test_item_without_description(self):
+		invoice = create_sales_invoice(do_not_save=True)
+		invoice.einvoice_profile = EInvoiceProfile.EN16931.value
+		invoice.insert()
+		invoice.items[0].description = None
+
+		xml = get_einvoice(invoice).decode()
+
+		self.assertIn(f"<ram:Name>{invoice.items[0].item_name}</ram:Name>", xml)

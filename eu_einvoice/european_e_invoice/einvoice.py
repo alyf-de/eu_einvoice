@@ -364,7 +364,7 @@ class EInvoiceGenerator:
 
 		if self.profile > EInvoiceProfile.BASIC:
 			li.product.seller_assigned_id, li.product.buyer_assigned_id = self.get_line_ids(item)
-			li.product.description = html2text(item.description)
+			li.product.description = html2text(item.description or "")
 
 		# ERPNext won’t accept negative quantities, and the e-invoice rules (BR-27)
 		# won’t accept negative prices. To work around this, we flip the signs:
