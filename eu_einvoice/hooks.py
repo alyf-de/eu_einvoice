@@ -31,6 +31,7 @@ app_include_css = "/assets/eu_einvoice/css/eu_einvoice.css"
 app_include_js = [
 	"/assets/eu_einvoice/js/utils.js",
 	"/assets/eu_einvoice/js/queries.js",
+	"/assets/eu_einvoice/js/validation_nav.js",
 	"/assets/eu_einvoice/js/viewer.js",
 ]
 
@@ -159,6 +160,7 @@ doc_events = {
 		"after_insert": "eu_einvoice.european_e_invoice.viewer.set_is_einvoice",
 	},
 	"Sales Invoice": {
+		"onload": "eu_einvoice.european_e_invoice.error_solutions.onload",
 		"validate": "eu_einvoice.european_e_invoice.einvoice.validate_doc",
 		"on_submit": "eu_einvoice.european_e_invoice.einvoice.attach_xml_on_submit",
 	},

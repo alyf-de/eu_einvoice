@@ -17,6 +17,7 @@ frappe.ui.form.on("Sales Invoice", {
 	},
 	refresh: function (frm) {
 		frm.trigger("add_einvoice_button");
+		frm.trigger("render_einvoice_validation_nav");
 		frm.trigger("toggle_einvoice_attachment_add_row");
 		frm.trigger("setup_einvoice_attachment_grid_attach_button");
 
@@ -63,6 +64,18 @@ frappe.ui.form.on("Sales Invoice", {
 		table_field.grid.add_custom_button(__("Attach file"), () => {
 			open_einvoice_attachment_file_uploader(frm);
 		});
+	},
+	render_einvoice_validation_nav: function (frm) {
+		if (!(eu_einvoice && eu_einvoice.validation_nav)) {
+			return;
+		}
+		if (eu_einvoice.validation_nav.enhance_field) {
+			eu_einvoice.validation_nav.enhance_field(frm, "validation_errors");
+			eu_einvoice.validation_nav.enhance_field(frm, "validation_warnings");
+		}
+		if (eu_einvoice.validation_nav.render_solutions) {
+			eu_einvoice.validation_nav.render_solutions(frm);
+		}
 	},
 });
 
