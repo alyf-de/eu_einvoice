@@ -954,10 +954,10 @@ def as_base_64(content: str | bytes) -> str:
 	return b64encode(content).decode("utf-8")
 
 
-# Overrides frappe.utils.print_format.download_pdf, which allows guests (shared print links)
-# and checks print permission itself. The XML is only added if `get_einvoice` passes its read check.
+# Keep shared print links accessible to guests. Frappe's download_pdf enforces the rate limit
+# and print permission before we add XML, which requires a separate read check in get_einvoice.
 # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True, methods=["GET", "POST"], rate_limit=None)
 def download_pdf(
 	doctype: str,
 	name: str,
