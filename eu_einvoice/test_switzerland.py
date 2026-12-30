@@ -31,4 +31,6 @@ class TestSwitzerland(IntegrationTestCase):
 		self.assertEqual(normalize_swiss_vat_id("CHE-116.281.710\nMWST"), "CHE116281710")
 
 	def test_reject_non_ascii_digits(self):
-		self.assertFalse(is_valid_swiss_vat_id("CHE-\u0661\u0661\u0666.\u0662\u0668\u0661.\u0667\u0661\u0660 MWST"))
+		self.assertFalse(
+			is_valid_swiss_vat_id("CHE-\u0661\u0661\u0666.\u0662\u0668\u0661.\u0667\u0661\u0660 MWST")
+		)
