@@ -80,10 +80,19 @@ class SalesInvoiceGenerator(EInvoiceGenerator):
 			seller.address = frappe.get_doc("Address", self.invoice.company_address)
 
 		if self.invoice.company_tax_id:
+<<<<<<< HEAD
 			try:
 				seller.tax_registration = ("VA", validate_vat_id(self.invoice.company_tax_id.strip()))
 			except ValueError:
 				seller.tax_registration = ("FC", self.invoice.company_tax_id.strip())
+=======
+			seller_vat_scheme, seller_tax_id = get_tax_registration(self.invoice.company_tax_id)
+
+			# BR-O-02: category O invoices must not contain Seller VAT identifier (BT-31).
+			# Keep FC (BT-32, e.g. Steuernummer). Company Tax ID stays in ERPNext for other invoices.
+			if not (seller_vat_scheme == "VA" and self._has_not_subject_to_vat_line()):
+				seller.tax_registration = (seller_vat_scheme, seller_tax_id)
+>>>>>>> ea7329c (fix: write a Swiss seller VAT ID as VAT identifier (#414))
 
 		contact = None
 		if self.invoice.get("company_contact_person"):
