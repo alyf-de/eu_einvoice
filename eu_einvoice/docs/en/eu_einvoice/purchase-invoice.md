@@ -84,6 +84,8 @@ Taxes are mapped to "Actual" charges in the **Purchase Invoice**, so that ERPNex
 
 Credit notes (for example type code 381) and invoices with a negative grand total become a **Purchase Invoice** with _Is Return_ checked and negative quantities. To set the credit off against an open **Purchase Invoice**, use **Payment Reconciliation**. Payment terms of a credit note are not transferred, because ERPNext does not keep a payment schedule on returns.
 
+If a credit note has a negative grand total, we ask you what it does before we create the **Purchase Invoice**. Some suppliers send ordinary returns like this, others use it to reverse a negative invoice. The first reduces what you owe, the second increases it.
+
 You can find XML files for testing in the following repositories:
 
 - [EN16931](https://github.com/ConnectingEurope/eInvoicing-EN16931/tree/master/cii/examples)

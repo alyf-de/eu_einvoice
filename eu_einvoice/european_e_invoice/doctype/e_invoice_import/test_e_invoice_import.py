@@ -13,6 +13,7 @@ from drafthorse.models.party import TaxRegistration, TradeParty
 from drafthorse.models.payment import PaymentMeans
 from drafthorse.models.tradelines import LineItem
 from facturx import get_xml_from_pdf
+from frappe.model.mapper import make_mapped_doc
 from frappe.tests import IntegrationTestCase
 from lxml.etree import fromstring
 from pypdf import PdfWriter
@@ -273,14 +274,18 @@ class TestEInvoiceImport(IntegrationTestCase):
 			("384", -1, 1, -1),
 			("380", -1, 1, -1),
 			("381", 1, 1, -1),
-			("381", -1, 0, 1),
 			("261", 1, 1, -1),
 			("389", 1, 0, 1),
 			(None, 1, 0, 1),  # imported before we stored the type code
 		)
 		for type_code, sign, is_return, expected_sign in cases:
 			with self.subTest(type_code=type_code, sign=sign):
-				invoice = create_purchase_invoice(make_import(type_code, sign).name)
+				einvoice = make_import(type_code, sign)
+				einvoice.submit()
+				einvoice.onload()
+				self.assertFalse(einvoice.get_onload("confirm_return_direction"))
+
+				invoice = create_purchase_invoice(einvoice.name)
 
 				self.assertEqual(invoice.is_return, is_return)
 				self.assertEqual([row.qty for row in invoice.items], [2 * expected_sign, 1 * expected_sign])
@@ -290,27 +295,62 @@ class TestEInvoiceImport(IntegrationTestCase):
 					[row.payment_amount for row in invoice.payment_schedule], [] if is_return else [119]
 				)
 
+	def test_negative_credit_note_needs_confirmation(self):
+		einvoice = make_import("381", -1)
+		einvoice.submit()
+		einvoice.onload()
+		self.assertTrue(einvoice.get_onload("confirm_return_direction"))
+
+		with self.assertRaises(frappe.ValidationError) as cm:
+			create_purchase_invoice(einvoice.name)
+		self.assertIn("negative total", str(cm.exception))
+
+		# The form passes the answer through `make_mapped_doc`
+		method = f"{create_purchase_invoice.__module__}.{create_purchase_invoice.__name__}"
+		self.addCleanup(frappe.flags.pop, "args", None)
+		for is_return, expected_sign in ((1, -1), (0, 1)):
+			with self.subTest(is_return=is_return):
+				invoice = make_mapped_doc(
+					method, einvoice.name, args=frappe.as_json({"is_return": is_return})
+				)
+
+				self.assertEqual(invoice.is_return, is_return)
+				self.assertEqual([row.qty for row in invoice.items], [2 * expected_sign, 1 * expected_sign])
+				self.assertEqual(invoice.taxes[0].tax_amount, 19 * expected_sign)
+				self.assertEqual(
+					[row.payment_amount for row in invoice.payment_schedule], [] if is_return else [119]
+				)
+
 	def test_submitted_credit_note_reduces_payable(self):
-		for type_code, sign, grand_total in (
-			("380", 1, 119),
-			("381", 1, -119),
-			("381", -1, 119),
-			("384", -1, -119),
+		for type_code, sign, is_return, grand_total in (
+			("380", 1, None, 119),
+			("381", 1, None, -119),
+			("384", -1, None, -119),
+			("381", -1, 1, -119),
 		):
 			with self.subTest(type_code=type_code, sign=sign):
-				invoice = create_purchase_invoice(make_import(type_code, sign).name)
-				invoice.taxes[0].description = "VAT"  # set by the form when the user picks the account
-				invoice.insert()
-				invoice.submit()
+				invoice = self.submit_purchase_invoice(make_import(type_code, sign), is_return)
 
 				self.assertEqual(invoice.grand_total, grand_total)
 				self.assertEqual(invoice.outstanding_amount, grand_total)
-				payable = frappe.get_all(
-					"GL Entry",
-					filters={"voucher_no": invoice.name, "account": invoice.credit_to, "is_cancelled": 0},
-					fields=["debit", "credit"],
-				)
-				self.assertEqual(sum(row.credit - row.debit for row in payable), grand_total)
+				self.assertEqual(get_payable_amount(invoice), grand_total)
+
+	def test_negative_credit_note_reverses_negative_invoice(self):
+		"""Peppol BIS Billing 3.0, section 5.6: a negative credit note cancels a negative invoice."""
+		negative_invoice = self.submit_purchase_invoice(make_import("380", -1))
+		reversal = self.submit_purchase_invoice(make_import("381", -1), is_return=0)
+
+		self.assertEqual(get_payable_amount(negative_invoice), -119)
+		self.assertEqual(get_payable_amount(negative_invoice, reversal), 0)
+
+	def submit_purchase_invoice(self, einvoice: EInvoiceImport, is_return: int | None = None):
+		self.addCleanup(frappe.flags.pop, "args", None)
+		frappe.flags.args = None if is_return is None else frappe._dict(is_return=is_return)
+		invoice = create_purchase_invoice(einvoice.name)
+		invoice.taxes[0].description = "VAT"  # set by the form when the user picks the account
+		invoice.insert()
+		invoice.submit()
+		return invoice
 
 	def test_guess_supplier(self):
 		suffix = frappe.generate_hash(length=6)
@@ -501,6 +541,20 @@ class TestEInvoiceImport(IntegrationTestCase):
 		self.assertIsNone(doc.payee_iban)
 		self.assertIsNone(doc.payee_account_name)
 		self.assertIsNone(doc.payee_bic)
+
+
+def get_payable_amount(*invoices) -> float:
+	"""Return what we owe the supplier according to the ledger entries of the submitted invoices."""
+	entries = frappe.get_all(
+		"GL Entry",
+		filters={
+			"voucher_no": ("in", [invoice.name for invoice in invoices]),
+			"account": invoices[0].credit_to,
+			"is_cancelled": 0,
+		},
+		fields=["debit", "credit"],
+	)
+	return sum(row.credit - row.debit for row in entries)
 
 
 def make_import(type_code: str | None, sign: int) -> EInvoiceImport:

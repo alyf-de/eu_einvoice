@@ -15,7 +15,7 @@ from frappe import _, _dict
 from frappe.core.doctype.file.utils import find_file_by_url
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
-from frappe.utils import flt
+from frappe.utils import cint, flt
 from lxml.etree import QName, XMLParser, XMLSyntaxError, fromstring
 
 from eu_einvoice.schematron import get_validation_errors
@@ -163,6 +163,7 @@ class EInvoiceImport(Document):
 
 		self.set_onload("linked_invoice", linked_invoice)
 		self.set_onload("unlinked_invoice", unlinked_invoice)
+		self.set_onload("confirm_return_direction", is_ambiguous_credit_note(self))
 
 	def get_xml_bytes(self) -> bytes:
 		return get_xml_bytes(self.einvoice)
@@ -538,16 +539,33 @@ class EInvoiceImport(Document):
 				)
 
 
-def get_return_direction(einvoice: EInvoiceImport) -> tuple[bool, int]:
-	"""Return whether the document credits us, and the factor that gives its amounts the sign of a return.
+def is_ambiguous_credit_note(einvoice: EInvoiceImport) -> bool:
+	"""Return whether the document is a credit note with a negative grand total.
+
+	Some sellers send ordinary returns like this (our own export does), others reverse a negative
+	invoice with it. The first reduces what we owe, the second increases it. The document doesn't say which.
+	"""
+	return einvoice.type_code in CREDIT_NOTE_TYPE_CODES and flt(einvoice.grand_total) < 0
+
+
+def get_return_direction(einvoice: EInvoiceImport, is_return: bool | None = None) -> tuple[bool, int]:
+	"""Return whether the document credits us, and the factor that gives its amounts the matching sign.
 
 	A credit note states what we get back as positive amounts, an invoice type as negative amounts.
-	A negative credit note reverses a negative invoice, so inverting its signs yields a normal invoice.
+	For a negative credit note, the user has to tell us with `is_return`.
 	"""
-	is_negative = flt(einvoice.grand_total) < 0
-	is_credit_note = einvoice.type_code in CREDIT_NOTE_TYPE_CODES
+	if is_ambiguous_credit_note(einvoice):
+		if is_return is None:
+			frappe.throw(
+				_(
+					"This credit note has a negative total. Please confirm whether it reduces or increases the amount you owe the supplier."
+				),
+				title=_("Confirm Direction of Credit Note"),
+			)
+		return is_return, 1 if is_return else -1
 
-	return is_credit_note != is_negative, -1 if is_credit_note else 1
+	is_credit_note = einvoice.type_code in CREDIT_NOTE_TYPE_CODES
+	return is_credit_note or flt(einvoice.grand_total) < 0, -1 if is_credit_note else 1
 
 
 def flt_or_none(value) -> float | None:
@@ -674,29 +692,35 @@ def should_map_purchase_invoice_item(source) -> bool:
 
 @frappe.whitelist()
 def create_purchase_invoice(source_name: str, target_doc: Document | dict | str | None = None):
+	einvoice = frappe.get_doc("E Invoice Import", source_name)
+	# set by the form when the user confirmed the direction of a negative credit note
+	confirmed = (frappe.flags.args or {}).get("is_return")
+	is_return, sign = get_return_direction(einvoice, None if confirmed is None else bool(cint(confirmed)))
+
 	def post_process(source, target: PurchaseInvoice):
-		target.is_return = int(get_return_direction(source)[0])
+		target.is_return = int(is_return)
 		target.set_missing_values()
-		if target.is_return:
+		if is_return:
 			# ERPNext clears the payment schedule of returns on save, don't show terms that will be lost
 			target.payment_schedule = []
 
 	def process_item_row(source, target, source_parent) -> None:
-		target.qty = flt(source.billed_quantity) * get_return_direction(source_parent)[1]
+		target.qty = flt(target.qty) * sign
 		if source_parent.purchase_order:
 			target.purchase_order = source_parent.purchase_order
 
 	def process_tax_row(source, target, source_parent) -> None:
 		target.charge_type = "Actual"
-		target.tax_amount = flt(source.calculated_amount) * get_return_direction(source_parent)[1]
+		target.tax_amount = flt(target.tax_amount) * sign
 
 	def process_payment_term(source, target, source_parent):
+		target.payment_amount = flt(target.payment_amount) * sign
 		if source.discount_calculation_percent:
 			target.discount_type = "Percentage"
 			target.discount = source.discount_calculation_percent
 		elif source.discount_actual_amount:
 			target.discount_type = "Amount"
-			target.discount = source.discount_actual_amount
+			target.discount = source.discount_actual_amount * sign
 
 	return get_mapped_doc(
 		"E Invoice Import",

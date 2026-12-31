@@ -91,10 +91,11 @@ frappe.ui.form.on("E Invoice Import", {
 				});
 			} else if (frappe.model.can_create("Purchase Invoice")) {
 				frm.add_custom_button(__("Create Purchase Invoice"), function () {
-					frappe.model.open_mapped_doc({
-						method: "eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import.create_purchase_invoice",
-						frm: frm,
-					});
+					if (frm.doc.__onload.confirm_return_direction) {
+						confirm_return_direction(frm);
+					} else {
+						create_purchase_invoice(frm);
+					}
 				});
 			}
 		}
@@ -142,3 +143,32 @@ frappe.ui.form.on("E Invoice Item", {
 			});
 	},
 });
+
+function create_purchase_invoice(frm, args) {
+	frappe.model.open_mapped_doc({
+		method: "eu_einvoice.european_e_invoice.doctype.e_invoice_import.e_invoice_import.create_purchase_invoice",
+		frm: frm,
+		args: args,
+	});
+}
+
+function confirm_return_direction(frm) {
+	const reduces = __("It reduces what we owe (a return)");
+	const increases = __("It increases what we owe (it reverses a negative invoice)");
+
+	frappe.prompt(
+		{
+			fieldname: "direction",
+			fieldtype: "Select",
+			label: __("What does this credit note do?"),
+			options: ["", reduces, increases],
+			reqd: 1,
+			description: __(
+				"This credit note has a negative total. Suppliers use this for ordinary returns, but also to reverse a negative invoice. If you are not sure, please ask the supplier."
+			),
+		},
+		({ direction }) => create_purchase_invoice(frm, { is_return: direction === reduces ? 1 : 0 }),
+		__("Confirm Direction of Credit Note"),
+		__("Create Purchase Invoice")
+	);
+}
