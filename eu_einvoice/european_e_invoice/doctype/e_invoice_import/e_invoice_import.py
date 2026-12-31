@@ -542,12 +542,12 @@ def get_return_direction(einvoice: EInvoiceImport) -> tuple[bool, int]:
 	"""Return whether the document credits us, and the factor that gives its amounts the sign of a return.
 
 	A credit note states what we get back as positive amounts, an invoice type as negative amounts.
-	A credit note that is already negative is a return as well, we keep its signs.
+	A negative credit note reverses a negative invoice, so inverting its signs yields a normal invoice.
 	"""
 	is_negative = flt(einvoice.grand_total) < 0
 	is_credit_note = einvoice.type_code in CREDIT_NOTE_TYPE_CODES
 
-	return is_credit_note or is_negative, -1 if is_credit_note and not is_negative else 1
+	return is_credit_note != is_negative, -1 if is_credit_note else 1
 
 
 def flt_or_none(value) -> float | None:

@@ -273,7 +273,7 @@ class TestEInvoiceImport(IntegrationTestCase):
 			("384", -1, 1, -1),
 			("380", -1, 1, -1),
 			("381", 1, 1, -1),
-			("381", -1, 1, -1),
+			("381", -1, 0, 1),
 			("261", 1, 1, -1),
 			("389", 1, 0, 1),
 			(None, 1, 0, 1),  # imported before we stored the type code
@@ -291,7 +291,12 @@ class TestEInvoiceImport(IntegrationTestCase):
 				)
 
 	def test_submitted_credit_note_reduces_payable(self):
-		for type_code, sign, grand_total in (("380", 1, 119), ("381", 1, -119), ("384", -1, -119)):
+		for type_code, sign, grand_total in (
+			("380", 1, 119),
+			("381", 1, -119),
+			("381", -1, 119),
+			("384", -1, -119),
+		):
 			with self.subTest(type_code=type_code, sign=sign):
 				invoice = create_purchase_invoice(make_import(type_code, sign).name)
 				invoice.taxes[0].description = "VAT"  # set by the form when the user picks the account
