@@ -5,7 +5,7 @@ from unittest.mock import patch
 import frappe
 from erpnext.accounts.doctype.sales_invoice.test_sales_invoice import create_sales_invoice
 from erpnext.controllers.sales_and_purchase_return import make_return_doc
-from frappe.tests import IntegrationTestCase
+from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, getdate
 from lxml import etree
 
@@ -22,7 +22,7 @@ NS = {
 TOTALS = ".//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:"
 
 
-class TestReturnDirection(IntegrationTestCase):
+class TestReturnDirection(FrappeTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
