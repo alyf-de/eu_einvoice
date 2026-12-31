@@ -344,6 +344,17 @@ class TestNotSubjectToVatInvoice(FrappeTestCase):
 		self.assertEqual(len(buyer_fc_ids), 1)
 		self.assertEqual(buyer_fc_ids[0].text, "98/765/43210")
 
+	def test_swiss_seller_vat_id_is_a_vat_identifier(self):
+		"""A Swiss seller's VAT ID is BT-31 (VA), as it already is for a Swiss buyer."""
+		invoice = create_sales_invoice(do_not_save=True, rate=100)
+		invoice.insert()
+		# After insert: fetch_from company.tax_id would overwrite a value set earlier.
+		invoice.company_tax_id = "CHE-123.456.788 MWST"
+
+		root = ET.fromstring(get_einvoice(invoice))
+		seller_ids = root.findall(".//ram:SellerTradeParty/ram:SpecifiedTaxRegistration/ram:ID", NAMESPACES)
+		self.assertEqual([(i.get("schemeID"), i.text) for i in seller_ids], [("VA", "CHE123456788")])
+
 
 class TestReferencedInvoice(FrappeTestCase):
 	def make_original(self):

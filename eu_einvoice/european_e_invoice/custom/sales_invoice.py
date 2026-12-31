@@ -80,10 +80,7 @@ class SalesInvoiceGenerator(EInvoiceGenerator):
 			seller.address = frappe.get_doc("Address", self.invoice.company_address)
 
 		if self.invoice.company_tax_id:
-			try:
-				seller.tax_registration = ("VA", validate_vat_id(self.invoice.company_tax_id.strip()))
-			except ValueError:
-				seller.tax_registration = ("FC", self.invoice.company_tax_id.strip())
+			seller.tax_registration = get_tax_registration(self.invoice.company_tax_id)
 
 		contact = None
 		if self.invoice.get("company_contact_person"):
