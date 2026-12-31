@@ -3,6 +3,8 @@ from decimal import Decimal
 from unittest.mock import patch
 
 import frappe
+from erpnext.accounts.doctype.sales_invoice.test_sales_invoice import create_sales_invoice
+from erpnext.controllers.sales_and_purchase_return import make_return_doc
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate
 from lxml import etree
@@ -21,6 +23,11 @@ TOTALS = ".//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:"
 
 
 class TestReturnDirection(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.original = create_sales_invoice()
+
 	def _invoice(self, lines=((-1, 100),), *, is_return=True):
 		"""Build ERPNext-shaped amounts without posting an accounting transaction."""
 		net_total = round(sum(qty * rate for qty, rate in lines), 2)
@@ -31,7 +38,7 @@ class TestReturnDirection(IntegrationTestCase):
 				"doctype": "Sales Invoice",
 				"name": "TEST-CREDIT" if is_return else "TEST-INVOICE",
 				"is_return": is_return,
-				"return_against": "ORIGINAL-INVOICE" if is_return else None,
+				"return_against": self.original.name if is_return else None,
 				"company": "_Test Company",
 				"customer": "_Test Customer",
 				"posting_date": getdate(),
@@ -98,6 +105,11 @@ class TestReturnDirection(IntegrationTestCase):
 	def _amount(self, root, path):
 		return Decimal(root.findtext(path, namespaces=NS))
 
+	def _assert_valid(self, root, profile):
+		errors, warnings = get_validation_errors(etree.tostring(root).decode(), profile)
+		self.assertEqual(errors, [])
+		self.assertEqual(warnings, [])
+
 	def test_credit_of_positive_invoice_in_all_profiles(self):
 		invoice = self._invoice()
 		for profile in EInvoiceProfile:
@@ -112,11 +124,9 @@ class TestReturnDirection(IntegrationTestCase):
 				self.assertEqual(self._amount(root, ".//ram:BilledQuantity"), Decimal("-1"))
 				self.assertEqual(
 					root.findtext(".//ram:InvoiceReferencedDocument/ram:IssuerAssignedID", namespaces=NS),
-					"ORIGINAL-INVOICE",
+					self.original.name,
 				)
-				errors, warnings = get_validation_errors(etree.tostring(root).decode(), profile)
-				self.assertEqual(errors, [])
-				self.assertEqual(warnings, [])
+				self._assert_valid(root, profile)
 				self.assertEqual(invoice.as_dict(), before)
 
 	def test_partial_credit(self):
@@ -136,10 +146,20 @@ class TestReturnDirection(IntegrationTestCase):
 					root = self._xml(invoice, profile)
 					self.assertIsNone(root.find(".//ram:SpecifiedTradePaymentTerms", NS))
 					self.assertEqual(self._amount(root, TOTALS + "DuePayableAmount"), Decimal("-124"))
-					errors, warnings = get_validation_errors(etree.tostring(root).decode(), profile)
-					self.assertEqual(errors, [])
-					self.assertEqual(warnings, [])
+					self._assert_valid(root, profile)
 					self.assertEqual(invoice.as_dict(), before)
+
+	def test_linked_return_settled_against_original_has_no_amount_due(self):
+		invoice = make_return_doc("Sales Invoice", self.original.name)
+		invoice.update_outstanding_for_self = 0
+		invoice.insert()
+		self.assertEqual(invoice.outstanding_amount, 0)
+		self.assertFalse(invoice.payment_schedule)
+
+		root = self._xml(invoice)
+		self.assertIsNone(root.find(".//ram:SpecifiedTradePaymentTerms", NS))
+		self.assertEqual(self._amount(root, TOTALS + "DuePayableAmount"), 0)
+		self.assertEqual(self._amount(root, TOTALS + "TotalPrepaidAmount"), Decimal(str(invoice.grand_total)))
 
 	def test_mixed_sign_lines_keep_their_relative_direction(self):
 		root = self._xml(self._invoice(lines=((-1, 100), (1, 20))))
@@ -159,6 +179,8 @@ class TestReturnDirection(IntegrationTestCase):
 		for profile in EInvoiceProfile:
 			with self.subTest(profile=profile):
 				invoice = self._invoice(lines=((-1, -100),))
+				scheduled_date = add_days(invoice.due_date, 21)
+				invoice.payment_schedule[0].due_date = scheduled_date
 				invoice.einvoice_profile = profile.value
 				before = deepcopy(invoice.as_dict())
 				root = self._xml(invoice, profile)
@@ -168,9 +190,11 @@ class TestReturnDirection(IntegrationTestCase):
 				self.assertEqual(
 					self._amount(root, ".//ram:NetPriceProductTradePrice/ram:ChargeAmount"), Decimal("100")
 				)
-				errors, warnings = get_validation_errors(etree.tostring(root).decode(), profile)
-				self.assertEqual(errors, [])
-				self.assertEqual(warnings, [])
+				self.assertEqual(
+					[n.text for n in root.findall(".//ram:DueDateDateTime/udt:DateTimeString", NS)],
+					[scheduled_date.strftime("%Y%m%d")],
+				)
+				self._assert_valid(root, profile)
 				self.assertEqual(invoice.as_dict(), before)
 
 	def test_positive_return_without_schedule_uses_only_existing_due_date(self):
@@ -190,16 +214,17 @@ class TestReturnDirection(IntegrationTestCase):
 						due_date.strftime("%Y%m%d") if due_date else None,
 					)
 					if due_date:
-						errors, warnings = get_validation_errors(etree.tostring(root).decode(), profile)
-						self.assertEqual(errors, [])
-						self.assertEqual(warnings, [])
+						self._assert_valid(root, profile)
 					else:
 						self.assertIsNone(root.find(".//ram:SpecifiedTradePaymentTerms", NS))
+						if profile == EInvoiceProfile.EXTENDED:
+							errors, _ = get_validation_errors(etree.tostring(root).decode(), profile)
+							self.assertTrue(any("BR-CO-25" in error for error in errors), errors)
 					self.assertEqual(etree.tostring(self._xml(invoice, profile)), etree.tostring(root))
 					self.assertEqual(invoice.as_dict(), before)
 
 	def test_unlinked_and_amended_returns_use_invoice_type(self):
-		for return_against, amended_from in ((None, None), ("ORIGINAL-INVOICE", "EARLIER-RETURN")):
+		for return_against, amended_from in ((None, None), (self.original.name, "EARLIER-RETURN")):
 			with self.subTest(return_against=return_against, amended_from=amended_from):
 				invoice = self._invoice()
 				invoice.return_against = return_against
@@ -212,7 +237,7 @@ class TestReturnDirection(IntegrationTestCase):
 				)
 
 	def test_ordinary_and_amended_invoices_keep_their_type_and_amount(self):
-		for amended_from, type_code in ((None, "380"), ("ORIGINAL-INVOICE", "384")):
+		for amended_from, type_code in ((None, "380"), (self.original.name, "384")):
 			with self.subTest(amended_from=amended_from):
 				invoice = self._invoice(lines=((1, 100),), is_return=False)
 				invoice.amended_from = amended_from
@@ -228,6 +253,13 @@ class TestReturnDirection(IntegrationTestCase):
 		root = self._xml(invoice)
 		self.assertEqual(root.findtext("rsm:ExchangedDocument/ram:TypeCode", namespaces=NS), "380")
 		self.assertEqual(self._amount(root, TOTALS + "GrandTotalAmount"), Decimal("-124"))
+		self.assertEqual(self._amount(root, ".//ram:NetPriceProductTradePrice/ram:ChargeAmount"), 100)
+		self.assertEqual(self._amount(root, ".//ram:BilledQuantity"), -1)
+		self.assertEqual(
+			self._amount(root, ".//ram:SpecifiedTradeSettlementLineMonetarySummation/ram:LineTotalAmount"),
+			-100,
+		)
+		self._assert_valid(root, EInvoiceProfile.EN16931)
 		self.assertEqual(invoice.as_dict(), before)
 
 	def test_charge_and_previous_row_vat_follow_credit_direction(self):
