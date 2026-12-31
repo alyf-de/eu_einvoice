@@ -107,10 +107,12 @@ jobs:
       - name: Install
         working-directory: /home/runner/frappe-bench
         run: |
+          bench get-app --skip-assets --branch version-16 payments
           bench get-app --skip-assets --branch version-16 erpnext
           bench get-app --skip-assets eu_einvoice $GITHUB_WORKSPACE
           bench setup requirements --dev
           bench new-site --db-root-password root --admin-password admin test_site
+          bench --site test_site install-app payments
           bench --site test_site install-app eu_einvoice
           bench build
         env:
