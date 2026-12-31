@@ -52,9 +52,8 @@ class SalesInvoiceGenerator(EInvoiceGenerator):
 	def get_type_code(self) -> str:
 		# https://unece.org/fileadmin/DAM/trade/untdid/d16b/tred/tred1001.htm
 		if self.invoice.is_return:
-			# -- Credit note --
-			# Document/message for providing credit information to the relevant party.
-			return "381"
+			# Export returns as invoices; ERPNext's signed amounts carry the credit direction.
+			return "380"
 
 		if self.invoice.amended_from:
 			# -- Corrected invoice --
