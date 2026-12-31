@@ -366,11 +366,9 @@ class EInvoiceGenerator:
 			li.product.seller_assigned_id, li.product.buyer_assigned_id = self.get_line_ids(item)
 			li.product.description = html2text(item.description)
 
-		# ERPNext won’t accept negative quantities, and the e-invoice rules (BR-27)
-		# won’t accept negative prices. To work around this, we flip the signs:
-		# a line that would have had a negative price and positive quantity is
-		# instead sent with a positive price and a negative quantity.
-		multiplier = -1 if item.net_rate < 0 and item.qty > 0 else 1
+		# BR-27 forbids negative prices. Flip both signs to preserve the line amount,
+		# including returns where ERPNext stores a negative quantity and price.
+		multiplier = -1 if item.net_rate < 0 else 1
 
 		li.agreement.net.amount = flt(item.net_rate, item.precision("net_rate")) * multiplier
 		li.delivery.billed_quantity = (
@@ -560,6 +558,17 @@ class EInvoiceGenerator:
 		self.doc.trade.delivery.event.occurrence = getdate(delivery_date)
 
 	def _add_payment_terms(self):
+		# ERPNext clears return schedules; BR-CO-25 still requires terms for a positive balance.
+		if (
+			self.invoice.is_return
+			and self.invoice.outstanding_amount > 0
+			and not self.invoice.payment_schedule
+			and self.invoice.due_date
+		):
+			payment_terms = PaymentTerms()
+			payment_terms.due = getdate(self.invoice.due_date)
+			self.doc.trade.settlement.terms.add(payment_terms)
+
 		for ps in self.invoice.payment_schedule:
 			payment_terms = PaymentTerms()
 			ps_description = ps.description or ""
