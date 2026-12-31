@@ -1,0 +1,46 @@
+/* Viewer icon after the file name (not before / not inside the truncated label) */
+.eu-einvoice-view-btn {
+	display: inline-flex;
+	align-items: center;
+	flex-shrink: 0;
+	margin-left: 4px;
+	color: var(--text-muted);
+	line-height: 1;
+	cursor: pointer;
+}
+
+.eu-einvoice-view-btn .icon {
+	stroke: currentColor;
+}
+
+.eu-einvoice-view-btn:hover {
+	color: var(--text-color);
+}
+
+.attachment-row.eu-einvoice-has-viewer .data-pill > div.flex {
+	/* filename may ellipsis; viewer icon + X stay outside this flex child */
+	min-width: 0;
+	flex: 1 1 auto;
+	overflow: hidden;
+}
+
+.attachment-row .eu-einvoice-view-btn {
+	flex-shrink: 0;
+	margin-left: 4px;
+	margin-right: 2px;
+}
+
+.attachment-row.eu-einvoice-has-viewer .remove-btn {
+	flex-shrink: 0;
+}
+
+.attached-file.eu-einvoice-has-viewer .ellipsis {
+	display: inline-flex;
+	align-items: center;
+	min-width: 0;
+	max-width: 100%;
+}
+
+.attached-file .eu-einvoice-view-btn {
+	margin-left: 6px;
+}
