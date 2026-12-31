@@ -673,7 +673,7 @@ def should_map_purchase_invoice_item(source) -> bool:
 
 
 @frappe.whitelist()
-def create_purchase_invoice(source_name, target_doc=None):
+def create_purchase_invoice(source_name: str, target_doc: Document | dict | str | None = None):
 	def post_process(source, target: PurchaseInvoice):
 		target.is_return = int(get_return_direction(source)[0])
 		target.set_missing_values()
