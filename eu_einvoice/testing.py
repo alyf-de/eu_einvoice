@@ -7,11 +7,11 @@ from decimal import Decimal
 from drafthorse.models.document import Document
 
 
-def make_cii_invoice_xml(invoice_id: str, seller_name: str, buyer_name: str) -> bytes:
+def make_cii_invoice_xml(invoice_id: str, seller_name: str, buyer_name: str, type_code: str = "380") -> bytes:
 	einvoice = Document()
 	einvoice.context.guideline_parameter.id = "urn:cen.eu:en16931:2017"
 	einvoice.header.id = invoice_id
-	einvoice.header.type_code = "380"
+	einvoice.header.type_code = type_code
 	einvoice.header.issue_date_time = date(2024, 1, 15)
 	einvoice.trade.agreement.seller.name = seller_name
 	einvoice.trade.agreement.buyer.name = buyer_name

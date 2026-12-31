@@ -13,6 +13,7 @@ from drafthorse.models.party import TaxRegistration, TradeParty
 from drafthorse.models.payment import PaymentMeans
 from drafthorse.models.tradelines import LineItem
 from facturx import get_xml_from_pdf
+from frappe.model.mapper import make_mapped_doc
 from frappe.tests import IntegrationTestCase
 from lxml.etree import fromstring
 from pypdf import PdfWriter
@@ -255,6 +256,102 @@ class TestEInvoiceImport(IntegrationTestCase):
 
 		self.assertIn("Invoice line 3", str(cm.exception))
 
+	def test_read_values_from_einvoice_reads_type_code(self):
+		for type_code in ("380", "381"):
+			with self.subTest(type_code=type_code):
+				xml_bytes = make_cii_invoice_xml("INV-CII-1", "Seller GmbH", "Buyer GmbH", type_code)
+				doc = frappe.new_doc("E Invoice Import")
+				with patch.object(EInvoiceImport, "get_xml_bytes", return_value=xml_bytes):
+					doc.read_values_from_einvoice()
+
+				self.assertEqual(doc.type_code, type_code)
+
+	def test_create_purchase_invoice_sets_return_direction(self):
+		# type code, sign of the amounts in the e-invoice, expected is_return and sign of the Purchase Invoice
+		cases = (
+			("380", 1, 0, 1),
+			("384", 1, 0, 1),
+			("384", -1, 1, -1),
+			("380", -1, 1, -1),
+			("381", 1, 1, -1),
+			("261", 1, 1, -1),
+			("389", 1, 0, 1),
+			(None, 1, 0, 1),  # imported before we stored the type code
+		)
+		for type_code, sign, is_return, expected_sign in cases:
+			with self.subTest(type_code=type_code, sign=sign):
+				einvoice = make_import(type_code, sign)
+				einvoice.submit()
+				einvoice.onload()
+				self.assertFalse(einvoice.get_onload("confirm_return_direction"))
+
+				invoice = create_purchase_invoice(einvoice.name)
+
+				self.assertEqual(invoice.is_return, is_return)
+				self.assertEqual([row.qty for row in invoice.items], [2 * expected_sign, 1 * expected_sign])
+				self.assertEqual([row.rate for row in invoice.items], [40, 20])
+				self.assertEqual(invoice.taxes[0].tax_amount, 19 * expected_sign)
+				self.assertEqual(
+					[row.payment_amount for row in invoice.payment_schedule], [] if is_return else [119]
+				)
+
+	def test_negative_credit_note_needs_confirmation(self):
+		einvoice = make_import("381", -1)
+		einvoice.submit()
+		einvoice.onload()
+		self.assertTrue(einvoice.get_onload("confirm_return_direction"))
+
+		with self.assertRaises(frappe.ValidationError) as cm:
+			create_purchase_invoice(einvoice.name)
+		self.assertIn("negative total", str(cm.exception))
+
+		# The form passes the answer through `make_mapped_doc`
+		method = f"{create_purchase_invoice.__module__}.{create_purchase_invoice.__name__}"
+		self.addCleanup(frappe.flags.pop, "args", None)
+		for is_return, expected_sign in ((1, -1), (0, 1)):
+			with self.subTest(is_return=is_return):
+				invoice = make_mapped_doc(
+					method, einvoice.name, args=frappe.as_json({"is_return": is_return})
+				)
+
+				self.assertEqual(invoice.is_return, is_return)
+				self.assertEqual([row.qty for row in invoice.items], [2 * expected_sign, 1 * expected_sign])
+				self.assertEqual(invoice.taxes[0].tax_amount, 19 * expected_sign)
+				self.assertEqual(
+					[row.payment_amount for row in invoice.payment_schedule], [] if is_return else [119]
+				)
+
+	def test_submitted_credit_note_reduces_payable(self):
+		for type_code, sign, is_return, grand_total in (
+			("380", 1, None, 119),
+			("381", 1, None, -119),
+			("384", -1, None, -119),
+			("381", -1, 1, -119),
+		):
+			with self.subTest(type_code=type_code, sign=sign):
+				invoice = self.submit_purchase_invoice(make_import(type_code, sign), is_return)
+
+				self.assertEqual(invoice.grand_total, grand_total)
+				self.assertEqual(invoice.outstanding_amount, grand_total)
+				self.assertEqual(get_payable_amount(invoice), grand_total)
+
+	def test_negative_credit_note_reverses_negative_invoice(self):
+		"""Peppol BIS Billing 3.0, section 5.6: a negative credit note cancels a negative invoice."""
+		negative_invoice = self.submit_purchase_invoice(make_import("380", -1))
+		reversal = self.submit_purchase_invoice(make_import("381", -1), is_return=0)
+
+		self.assertEqual(get_payable_amount(negative_invoice), -119)
+		self.assertEqual(get_payable_amount(negative_invoice, reversal), 0)
+
+	def submit_purchase_invoice(self, einvoice: EInvoiceImport, is_return: int | None = None):
+		self.addCleanup(frappe.flags.pop, "args", None)
+		frappe.flags.args = None if is_return is None else frappe._dict(is_return=is_return)
+		invoice = create_purchase_invoice(einvoice.name)
+		invoice.taxes[0].description = "VAT"  # set by the form when the user picks the account
+		invoice.insert()
+		invoice.submit()
+		return invoice
+
 	def test_guess_supplier(self):
 		suffix = frappe.generate_hash(length=6)
 		group = frappe.db.get_value("Supplier Group", {"is_group": 0})
@@ -444,6 +541,61 @@ class TestEInvoiceImport(IntegrationTestCase):
 		self.assertIsNone(doc.payee_iban)
 		self.assertIsNone(doc.payee_account_name)
 		self.assertIsNone(doc.payee_bic)
+
+
+def get_payable_amount(*invoices) -> float:
+	"""Return what we owe the supplier according to the ledger entries of the submitted invoices."""
+	entries = frappe.get_all(
+		"GL Entry",
+		filters={
+			"voucher_no": ("in", [invoice.name for invoice in invoices]),
+			"account": invoices[0].credit_to,
+			"is_cancelled": 0,
+		},
+		fields=["debit", "credit"],
+	)
+	return sum(row.credit - row.debit for row in entries)
+
+
+def make_import(type_code: str | None, sign: int) -> EInvoiceImport:
+	"""Return an import with two items and 19 % VAT, all amounts multiplied by `sign`."""
+	return frappe.get_doc(
+		doctype="E Invoice Import",
+		id=frappe.generate_hash(length=10),
+		type_code=type_code,
+		issue_date="2026-01-15",
+		supplier="_Test Supplier",
+		company="_Test Company",
+		currency="INR",
+		grand_total=119 * sign,
+		items=[
+			{
+				"product_name": "First",
+				"item": "_Test Non Stock Item",
+				"uom": "_Test UOM",
+				"billed_quantity": 2 * sign,
+				"net_rate": 40,
+				"total_amount": 80 * sign,
+			},
+			{
+				"product_name": "Second",
+				"item": "_Test Item",
+				"uom": "_Test UOM",
+				"billed_quantity": 1 * sign,
+				"net_rate": 20,
+				"total_amount": 20 * sign,
+			},
+		],
+		taxes=[
+			{
+				"basis_amount": 100 * sign,
+				"rate_applicable_percent": 19,
+				"calculated_amount": 19 * sign,
+				"tax_account": "_Test Account VAT - _TC",
+			}
+		],
+		payment_terms=[{"due": "2026-02-15", "partial_amount": 119 * sign, "description": "30 days"}],
+	).insert()
 
 
 def make_item(item_code: str, supplier_items=None) -> str:

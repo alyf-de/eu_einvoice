@@ -17,6 +17,7 @@
   "header_section",
   "issue_date",
   "id",
+  "type_code",
   "section_break_z2sq",
   "amended_from",
   "buyer_tab",
@@ -253,6 +254,13 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Invoice ID",
+   "read_only": 1
+  },
+  {
+   "description": "Document type (BT-3, UNTDID 1001), for example 380 for an invoice or 381 for a credit note",
+   "fieldname": "type_code",
+   "fieldtype": "Data",
+   "label": "Invoice Type Code",
    "read_only": 1
   },
   {
@@ -552,7 +560,7 @@
    "link_fieldname": "e_invoice_import"
   }
  ],
- "modified": "2026-09-23 06:07:14.162063",
+ "modified": "2026-12-24 14:26:25.872461",
  "modified_by": "Administrator",
  "module": "European e-Invoice",
  "name": "E Invoice Import",
