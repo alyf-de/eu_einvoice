@@ -161,6 +161,8 @@ You can upload an XML invoice file to https://www.itb.ec.europa.eu/invoice/uploa
 
 E-invoices according to the "XRECHNUNG" profile can be validated at https://erechnungsvalidator.service-bw.de.
 
+A PDF with embedded XML ("BASIC", "EN 16931" or "EXTENDED") can be validated at https://normapi.com/en/validator. The XML is checked against the rules of its profile, for "EXTENDED" the Factur-X EXTENDED schematron, and the PDF against PDF/A-3.
+
 ### EXTENDED invoices and EN 16931 validation errors
 
 The "EXTENDED" profile adds data that is not part of the EN 16931 core. For example, the dates of the purchase order, the **Sales Order** and the **Delivery Notes**. For this reason, the invoice declares itself as `urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended`. In EN 16931, "conformant" means "core plus extension". "compliant" means "restricted subset of the core" (for example XRechnung).
